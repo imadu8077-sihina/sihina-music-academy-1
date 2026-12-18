@@ -2373,37 +2373,54 @@ async function syncNow(silent = false) {
 
     const res = await fetch(url);
     const data = await res.json();
-    if (data && Array.isArray(data.students)) {
-      data.students.forEach(remote => {
-        // UPDATED: Auto-add classes from Google Sheet into state.classes
-        const remoteClasses = [remote.primaryClass, remote.secondaryClass]
-          .map(c => String(c || '').trim())
-          .filter(Boolean);
+    if (data && data.status === 'ok') {
+      if (Array.isArray(data.classes)) {
+        data.classes.forEach(rc => {
+          if (!rc || !rc.name) return;
+          const idx = state.classes.findIndex(c => c.id === rc.id || c.name.toLowerCase() === String(rc.name).toLowerCase());
+          if (idx >= 0) state.classes[idx] = { ...state.classes[idx], ...rc };
+          else state.classes.push({ baseFee: 2500, active: true, ...rc });
+        });
+      }
 
-        remoteClasses.forEach(clsName => {
-          const exists = state.classes.some(c => c.name.toLowerCase() === clsName.toLowerCase());
-          if (!exists) {
-            state.classes.push({
-              id: 'CLS-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-              name: clsName,
-              day: 'Flexible',
-              time: '09:00',
-              baseFee: 2500,
-              active: true
-            });
+      if (Array.isArray(data.students)) {
+        data.students.forEach(remote => {
+          const remoteClasses = [remote.primaryClass, remote.secondaryClass]
+            .map(c => String(c || '').trim())
+            .filter(Boolean);
+          remoteClasses.forEach(clsName => {
+            const exists = state.classes.some(c => c.name.toLowerCase() === clsName.toLowerCase());
+            if (!exists) {
+              state.classes.push({
+                id: 'CLS-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                name: clsName, day: 'Flexible', time: '09:00', baseFee: 2500, active: true
+              });
+            }
+          });
+
+          const idx = state.students.findIndex(s => s.id === remote.id || (s.fullName === remote.fullName && s.birthday === remote.birthday));
+          if (idx >= 0) {
+            const oldTs = state.students[idx].timestamp;
+            state.students[idx] = { ...state.students[idx], ...remote, timestamp: oldTs || remote.timestamp };
+          } else {
+            state.students.push(remote);
           }
         });
+      }
 
-        // Merge student data without overwriting existing timestamp
-        const idx = state.students.findIndex(s => s.id === remote.id || (s.fullName === remote.fullName && s.birthday === remote.birthday));
-        if (idx >= 0) {
-          const oldTs = state.students[idx].timestamp;
-          state.students[idx] = { ...state.students[idx], ...remote, timestamp: oldTs || remote.timestamp };
-        } else {
-          state.students.push(remote);
-        }
-      });
-      saveState(); refreshAllViews();
+      const mergeById = (localArr, remoteArr) => {
+        if (!Array.isArray(remoteArr)) return localArr;
+        const map = new Map(localArr.map(item => [item.id, item]));
+        remoteArr.forEach(item => { if (item && item.id) map.set(item.id, { ...(map.get(item.id) || {}), ...item }); });
+        return Array.from(map.values());
+      };
+
+      state.attendance = mergeById(state.attendance, data.attendance);
+      state.payments   = mergeById(state.payments, data.payments);
+      state.exams      = mergeById(state.exams, data.exams);
+
+      saveState();
+      refreshAllViews();
     }
     if (!silent) showToast(`☁️ සාර්ථකව Sync විය! (යැවූ: ${sentCount})`);
   } catch (err) {
