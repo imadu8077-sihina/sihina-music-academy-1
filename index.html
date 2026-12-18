@@ -1,0 +1,2489 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#f8fafc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sihina Music Academy v6.0 — Class & Student Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --primary: #1e293b;
+    --accent: #3b5bfd;
+    --accent-hover: #2f4be0;
+    --accent-soft: #eef2ff;
+    --success: #0d9488;
+    --success-soft: #f0fdfa;
+    --warning: #d97706;
+    --warning-soft: #fffbeb;
+    --danger: #e11d48;
+    --danger-soft: #fff1f2;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --radius: 16px;
+    --shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Noto Sans Sinhala', 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding-bottom: 100px;
+    font-size: 15px;
+  }
+
+  header {
+    background: var(--surface);
+    color: var(--text);
+    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1120px;
+    margin: 0 auto;
+    gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .brand h1 { font-size: 1.02rem; font-weight: 700; color: var(--primary); }
+  .brand p { font-size: 0.7rem; color: var(--text-muted); }
+  .header-actions { display: flex; align-items: center; gap: 6px; }
+  .sync-pill {
+    font-size: 0.72rem;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
+  .dot.offline { background: #f59e0b; }
+  .dot.error { background: #e11d48; }
+  .icon-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 11px;
+    padding: 7px 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+    font-family: inherit;
+    transition: 0.15s;
+  }
+  .icon-btn:hover { background: var(--accent-soft); border-color: #c7d2fe; }
+  .notif-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+  }
+  .notif-dropdown {
+    display: none;
+    position: absolute;
+    right: 14px;
+    top: 62px;
+    width: 320px;
+    max-width: 92vw;
+    background: var(--surface);
+    color: var(--text);
+    border-radius: var(--radius);
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.16);
+    border: 1px solid var(--border);
+    padding: 14px;
+    z-index: 60;
+  }
+  .notif-dropdown.open { display: block; }
+
+  .container {
+    max-width: 1120px;
+    margin: 16px auto;
+    padding: 0 14px;
+  }
+
+  .nav-tabs {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 55;
+    display: flex;
+    justify-content: space-around;
+    gap: 2px;
+    overflow-x: auto;
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.06);
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    padding: 6px 8px;
+    border-radius: 12px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+    transition: 0.15s;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 56px;
+  }
+  .tab-btn .nav-ico { font-size: 1.2rem; line-height: 1; }
+  .tab-btn.active { background: var(--accent-soft); color: var(--accent); }
+
+  .section { display: none; animation: fadeIn 0.18s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0.4; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .card h2 { font-size: 1.04rem; margin-bottom: 10px; color: var(--primary); font-weight: 700; }
+  .card h3 { font-size: 0.94rem; margin-bottom: 8px; color: var(--primary); font-weight: 600; }
+
+  .stat-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 15px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; }
+  .stat-val { font-size: 1.5rem; font-weight: 700; margin-top: 4px; color: var(--primary); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: none;
+    border-radius: 11px;
+    padding: 10px 14px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: 0.15s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-warning { background: var(--warning); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-wa { background: #16a34a; color: #fff; }
+  .btn-outline { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { background: var(--surface-2); }
+  .btn-sm { padding: 6px 10px; font-size: 0.77rem; border-radius: 9px; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 0.79rem; font-weight: 600; color: var(--text-muted); }
+  input, select, textarea {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; }
+  .badge-paid { background: var(--success-soft); color: var(--success); }
+  .badge-partial { background: var(--warning-soft); color: var(--warning); }
+  .badge-unpaid { background: var(--danger-soft); color: var(--danger); }
+  .badge-info { background: var(--accent-soft); color: var(--accent); }
+  .badge-gray { background: #f1f5f9; color: #475569; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: var(--surface-2); font-weight: 600; color: var(--text-muted); font-size: 0.76rem; }
+  tr:hover td { background: #f8fafc; }
+
+  .rating-group { display: flex; gap: 5px; flex-wrap: wrap; }
+  .rate-btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    padding: 6px 10px;
+    border-radius: 9px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.12s;
+  }
+  .rate-btn.active-A { background: #0d9488; color: #fff; border-color: #0d9488; }
+  .rate-btn.active-B { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .rate-btn.active-C { background: #d97706; color: #fff; border-color: #d97706; }
+  .rate-btn.active-S { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+  .rate-btn.active-W { background: #e11d48; color: #fff; border-color: #e11d48; }
+
+  .quick-scan-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 80;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--surface);
+    width: 100%;
+    max-width: 780px;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 20px 45px rgba(0,0,0,0.2);
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    position: sticky;
+    top: -18px;
+    background: var(--surface);
+    z-index: 5;
+  }
+  .qr-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: #fff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 14px;
+  }
+  #qr-reader { width: 100%; max-width: 380px; margin: 0 auto; border-radius: 14px; overflow: hidden; }
+  .alert-box {
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 0.84rem;
+    margin-bottom: 12px;
+    border: 1px solid;
+  }
+  .alert-info { background: var(--accent-soft); border-color: #c7d2fe; color: #1e1b4b; }
+  .alert-success { background: var(--success-soft); border-color: #99f6e4; color: #115e59; }
+  .alert-danger { background: var(--danger-soft); border-color: #fecdd3; color: #881337; }
+  .alert-warning { background: var(--warning-soft); border-color: #fde68a; color: #92400e; }
+
+  .sub-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .sub-tab-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    padding: 7px 14px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--text-muted);
+  }
+  .sub-tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .class-row-item {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .class-row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .class-row-inputs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .toast {
+    position: fixed;
+    bottom: 82px;
+    right: 16px;
+    left: 16px;
+    max-width: 440px;
+    margin: 0 auto;
+    background: #1e293b;
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    z-index: 120;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    display: none;
+    text-align: center;
+  }
+  .toast.show { display: block; }
+
+  .form-embed-frame {
+    width: 100%;
+    min-height: 760px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #fff;
+  }
+  .share-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .qr-print-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .qr-print-card {
+    border: 1px dashed #94a3b8;
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+    background: #fff;
+    break-inside: avoid;
+  }
+  .qr-print-card .qr-mini { display: flex; justify-content: center; margin: 8px 0; }
+
+  @media (max-width: 600px) {
+    .brand h1 { font-size: 0.94rem; }
+    th, td { padding: 8px 6px; font-size: 0.79rem; }
+    .tab-btn { min-width: 52px; padding: 6px 6px; font-size: 0.68rem; }
+  }
+
+  @media print {
+    header, .nav-tabs, .no-print, .toast { display: none !important; }
+    body { padding-bottom: 0; background: #fff; }
+    .modal-backdrop { position: static; background: none; display: block !important; }
+    .modal-box { max-width: 100%; max-height: none; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="no-print">
+  <div class="header-top">
+    <div class="brand">
+      <div class="brand-logo">🎵</div>
+      <div>
+        <h1>Sihina Music Academy <span class="badge badge-info" style="font-size:0.62rem;vertical-align:middle;">v6.0</span></h1>
+        <p>පන්ති, පැමිණීම්, ගෙවීම් සහ ප්‍රගති කළමනාකරණය</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="sync-pill" id="syncStatusPill">
+        <span class="dot" id="netDot"></span>
+        <span id="syncText">Online</span>
+      </div>
+      <button class="icon-btn" onclick="syncNow()" title="Google Drive සමඟ Sync කරන්න">🔄 Sync</button>
+      <button class="icon-btn" onclick="toggleNotif()" title="උපන්දින දැනුම්දීම්">
+        🎂 <span class="notif-badge" id="bdayCount">0</span>
+      </button>
+    </div>
+  </div>
+  <div class="notif-dropdown" id="notifDropdown">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:0.88rem;">🎂 අද උපන්දින සමරන දරුවන්</strong>
+      <button class="btn btn-sm btn-outline" onclick="toggleNotif()">✕</button>
+    </div>
+    <div id="bdayList" style="font-size:0.83rem;color:var(--text-muted);">අද උපන්දින නොමැත.</div>
+  </div>
+</header>
+
+<div class="container">
+  <!-- 1. DASHBOARD -->
+  <div id="tab-dashboard" class="section active">
+    <div class="grid-4">
+      <div class="stat-card">
+        <div class="stat-label">සක්‍රීය දරුවන්</div>
+        <div class="stat-val" id="statActive">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">අද පැමිණි ගණන</div>
+        <div class="stat-val" id="statTodayAtt">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">මෙම මාසයේ ගෙවූ අය</div>
+        <div class="stat-val" id="statPaidMonth">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Orchestra සාමාජිකයින්</div>
+        <div class="stat-val" id="statOrch">0</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>⚡ ඉක්මන් ක්‍රියාමාර්ග</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+          <button class="btn btn-primary" onclick="goTab('scanner')">📷 QR Code Scan</button>
+          <button class="btn btn-success" onclick="openRegisterModal()">➕ අලුත් දරුවෙක්</button>
+          <button class="btn btn-outline" onclick="goTab('classlist')">😊 ඇගයීම් (A–W)</button>
+          <button class="btn btn-warning" onclick="openDefaultersQuick()">⚠️ හිඟ ගෙවීම්</button>
+        </div>
+        <div class="alert-box alert-info" id="offlineQueueBanner" style="display:none;">
+          ⏳ Sync වීමට බලා සිටින දත්ත: <strong id="pendingCount">0</strong>
+          <span id="syncErrorText" style="display:block;color:var(--danger);font-size:0.78rem;margin-top:4px;"></span>
+        </div>
+        <h3>📅 අද දින පැමිණීම්</h3>
+        <div id="todayRecentAtt" style="font-size:0.84rem;color:var(--text-muted);">අද තවමත් පැමිණීම් සටහන් වී නැත.</div>
+      </div>
+
+      <div class="card">
+        <h2>🎼 පන්ති කාලසටහන සහ ගාස්තු</h2>
+        <div id="classSchedulePreview" style="font-size:0.84rem;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. QR SCANNER -->
+  <div id="tab-scanner" class="section">
+    <div class="grid-2">
+      <div class="card">
+        <h2>📷 QR Code Scan</h2>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="form-group">
+            <label>අද පැවැත්වෙන පන්තිය / සැසිය</label>
+            <select id="scanSessionSelect"></select>
+          </div>
+          <div class="form-group" style="justify-content:flex-end;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:var(--warning-soft);padding:10px 12px;border-radius:10px;border:1px solid #fde68a;color:#92400e;">
+              <input type="checkbox" id="classExtraDayToggle" onchange="toggleClassExtraDay()">
+              <span>⭐ අද <strong>Extra Class Day</strong> එකකි</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="qr-reader"></div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="startCameraScan()">🎥 කැමරාව අරඹන්න</button>
+          <button class="btn btn-outline" onclick="stopCameraScan()">⏹️ කැමරාව නවතන්න</button>
+        </div>
+
+        <hr style="margin:14px 0;border:none;border-top:1px solid var(--border);">
+        <div class="form-group">
+          <label>කැමරාව නොමැති විට නමෙන් / ID එකෙන් Scan කරන්න:</label>
+          <div style="display:flex;gap:8px;">
+            <select id="manualScanStudent" style="flex:1;"></select>
+            <button class="btn btn-success" onclick="simulateScan()">Scan</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="scanResultCard">
+        <h2>📋 Scan ප්‍රතිඵලය (Quick Action Card)</h2>
+        <div id="scanResultBody" style="color:var(--text-muted);font-size:0.86rem;">
+          දරුවාගේ QR කේතය Scan කළ විට පැමිණීම (In/Out), මේ මාසයේ ගෙවීම් තත්වය (සහ Balance), A–W ඇගයීම සහ Profile Edit පහසුකම් මෙහි දිස්වේ.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. STUDENTS DIRECTORY -->
+  <div id="tab-students" class="section">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <h2>👨‍🎓 දරුවන්ගේ නාමලේඛනය & Profiles</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-outline" onclick="openQrPrintModal()">🖨️ QR Print Sheet</button>
+          <button class="btn btn-sm btn-outline" onclick="exportCSV('students')">⬇️ CSV</button>
+          <button class="btn btn-primary btn-sm" onclick="openRegisterModal()">➕ අලුත් දරුවෙක්</button>
+        </div>
+      </div>
+
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" id="subActiveBtn" onclick="setStudentListMode('active')">✅ සක්‍රීය දරුවන් (<span id="activeCountLbl">0</span>)</button>
+        <button class="sub-tab-btn" id="subArchiveBtn" onclick="setStudentListMode('archive')">🗄️ මාස 3+ Archive (<span id="archiveCountLbl">0</span>)</button>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:12px;">
+        <input type="text" id="studentSearch" placeholder="🔍 කෙටි නම, සම්පූර්ණ නම, ID, පාසල හෝ අංකය සොයන්න..." oninput="renderStudentsTable()">
+        <select id="filterClass" onchange="renderStudentsTable()">
+          <option value="">සියලුම පන්ති (All Classes)</option>
+        </select>
+        <select id="filterInstrument" onchange="renderStudentsTable()">
+          <option value="">සියලුම සංගීත භාණ්ඩ</option>
+          <option value="Guitar">Guitar</option>
+          <option value="Violin">Violin</option>
+          <option value="Sitar">Sitar</option>
+          <option value="Esraj">Esraj</option>
+          <option value="Cello">Cello</option>
+          <option value="Organ">Organ / Keyboard</option>
+          <option value="Vocal">Vocal / ගායනය</option>
+          <option value="Tabla">Tabla / Percussion</option>
+        </select>
+        <select id="filterOrchestra" onchange="renderStudentsTable()">
+          <option value="">Orchestra (සියල්ල)</option>
+          <option value="ඔව්">Orchestra සාමාජිකයින් පමණි</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>දරුවා (කෙටි නම / සම්පූර්ණ නම)</th>
+              <th>පන්ති & Orchestra</th>
+              <th>මාසික ගාස්තුව</th>
+              <th>මෙම මාසයේ ගෙවීම්</th>
+              <th>ක්‍රියා</th>
+            </tr>
+          </thead>
+          <tbody id="studentsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. CLASS LIST & DAILY RATING + BACKDATED ATTENDANCE -->
+  <div id="tab-classlist" class="section">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+        <h2>✅ පන්ති ලැයිස්තුව සහ දෛනික ඇගයීම් (A, B, C, S, W)</h2>
+        <button class="btn btn-sm btn-primary" onclick="openBackdatedAttModal()">📅 Backdated / Manual පැමිණීමක් එක් කරන්න</button>
+      </div>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">
+        QR Scan නොකළත් එක් එක් දරුවා ඉදිරියේ ඇති <strong>A, B, C, S, W</strong> බොත්තම එබූ සැණින් ස්වයංක්‍රීයව Save වේ. කලින් දවසක පැමිණීම් Edit/Delete කිරීමට දිනය තෝරා ✏️ බොත්තම ඔබන්න.
+      </p>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group">
+          <label>පන්තිය තෝරන්න</label>
+          <select id="ratingClassSelect" onchange="renderClassRatingList()"></select>
+        </div>
+        <div class="form-group">
+          <label>දිනය</label>
+          <input type="date" id="ratingDate" onchange="renderClassRatingList()">
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>දරුවා (කෙටි නම)</th>
+              <th>පැමිණීම (In / Out)</th>
+              <th>දෛනික ප්‍රගතිය (😊 A • 🙂 B • 😐 C • 😕 S • 😞 W)</th>
+              <th>ක්‍රියා</th>
+            </tr>
+          </thead>
+          <tbody id="classRatingTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. MONTHLY PAYMENTS & DEFAULTERS -->
+  <div id="tab-payments" class="section">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <h2>💳 මාසික පන්ති ගාස්තු කළමනාකරණය</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-warning" onclick="showDefaultersOnly()">⚠️ හිඟ අය (Defaulters)</button>
+          <button class="btn btn-sm btn-outline" onclick="exportCSV('payments')">⬇️ CSV Export</button>
+        </div>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group">
+          <label>මාසය තෝරන්න</label>
+          <input type="month" id="payMonthSelect" onchange="renderPaymentsTable()">
+        </div>
+        <div class="form-group">
+          <label>පන්තිය අනුව පෙරන්න</label>
+          <select id="payClassFilter" onchange="renderPaymentsTable()">
+            <option value="">සියලුම පන්ති</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>තත්වය</label>
+          <select id="payStatusFilter" onchange="renderPaymentsTable()">
+            <option value="">සියල්ල</option>
+            <option value="Defaulters">හිඟ අය පමණි (Unpaid + Partial)</option>
+            <option value="Paid">ගෙවා ඇත (Paid)</option>
+            <option value="Partial">අඩක් ගෙවා ඇත (Partial)</option>
+            <option value="Unpaid">ගෙවා නැත (Unpaid)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="defaultersSummaryBar" class="alert-box alert-warning" style="display:none;"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>දරුවා</th>
+              <th>පන්තිය</th>
+              <th>නියම ගාස්තුව</th>
+              <th>තත්වය & Balance</th>
+              <th>ගෙවූ දිනය</th>
+              <th>ක්‍රියා</th>
+            </tr>
+          </thead>
+          <tbody id="paymentsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. EXAMS, REPORTS & FORM (Consolidated Clean Tabs) -->
+  <div id="tab-examsreports" class="section">
+    <div class="card">
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" id="subExamsBtn" onclick="setExamReportMode('exams')">🎓 විභාග ලකුණු</button>
+        <button class="sub-tab-btn" id="subReportsBtn" onclick="setExamReportMode('reports')">📈 Summary වාර්තා</button>
+        <button class="sub-tab-btn" id="subFormBtn" onclick="setExamReportMode('form')">📝 Google Form</button>
+      </div>
+
+      <div id="viewExams">
+        <div class="grid-2">
+          <div>
+            <h3>විභාග ලකුණු ඇතුළත් කිරීම</h3>
+            <form onsubmit="handleAddExam(event)">
+              <div class="form-group" style="margin-bottom:10px;">
+                <label>දරුවා තෝරන්න *</label>
+                <select id="examStudentSelect" required></select>
+              </div>
+              <div class="form-group" style="margin-bottom:10px;">
+                <label>විභාග වර්ගය *</label>
+                <select id="examCategory" onchange="toggleExamFields()">
+                  <option value="Visharad">විශාරද විභාගය (Theory + Practical + Division)</option>
+                  <option value="Syllabus">Government විෂය නිර්දේශ විභාගය (Term 1 / 2 / 3)</option>
+                </select>
+              </div>
+              <div class="form-grid" style="margin-bottom:10px;">
+                <div class="form-group">
+                  <label>වර්ෂය (Year)</label>
+                  <input type="number" id="examYear" value="2026" required>
+                </div>
+                <div class="form-group">
+                  <label>පියවර / වාරය (Level / Term)</label>
+                  <input type="text" id="examLevelTerm" placeholder="උදා: Praweshika හෝ Term 1" required>
+                </div>
+              </div>
+
+              <div id="visharadFields" class="form-grid" style="margin-bottom:10px;">
+                <div class="form-group">
+                  <label>Theory ලකුණු</label>
+                  <input type="number" id="examTheory" placeholder="0 - 100">
+                </div>
+                <div class="form-group">
+                  <label>Practical ලකුණු</label>
+                  <input type="number" id="examPractical" placeholder="0 - 100">
+                </div>
+                <div class="form-group">
+                  <label>Division (ශ්‍රේණිය)</label>
+                  <select id="examDivision">
+                    <option value="1st Division">1st Division</option>
+                    <option value="2nd Division">2nd Division</option>
+                    <option value="Pass">Pass</option>
+                    <option value="Fail / Repeat">Fail / Repeat</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="syllabusFields" style="display:none;margin-bottom:10px;">
+                <div class="form-group">
+                  <label>මුළු ලකුණු (Total Marks)</label>
+                  <input type="number" id="examTotalMarks" placeholder="0 - 100">
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-bottom:12px;">
+                <label>විශේෂ සටහන් (Optional)</label>
+                <input type="text" id="examNote" placeholder="උදා: Prathama සඳහා සුදුසුකම් ලැබීය">
+              </div>
+
+              <button type="submit" class="btn btn-primary">💾 විභාග ප්‍රතිඵල සුරකින්න</button>
+            </form>
+          </div>
+
+          <div>
+            <h3>සටහන් කළ විභාග ප්‍රතිඵල</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>දරුවා</th>
+                    <th>විභාගය</th>
+                    <th>ප්‍රතිඵලය</th>
+                    <th>Profile</th>
+                  </tr>
+                </thead>
+                <tbody id="examsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="viewReports" style="display:none;">
+        <div class="form-grid" style="margin-bottom:14px;">
+          <div class="form-group">
+            <label>කාල පරාසය</label>
+            <select id="reportPeriod" onchange="renderReports()">
+              <option value="week">මෙම සතිය (Last 7 Days)</option>
+              <option value="month" selected>මෙම මාසය (This Month)</option>
+              <option value="year">මෙම වසර (This Year)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>පන්තිය තෝරන්න</label>
+            <select id="reportClassFilter" onchange="renderReports()">
+              <option value="">සියලුම පන්ති</option>
+            </select>
+          </div>
+          <div class="form-group" style="justify-content:flex-end;">
+            <button class="btn btn-outline" onclick="exportCSV('attendance')">⬇️ පැමිණීම් වාර්තාව CSV</button>
+          </div>
+        </div>
+
+        <div class="grid-4" id="reportMetrics"></div>
+
+        <h3 style="margin-top:12px;">🏫 පන්තියෙන් පන්තියට Summary</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>පන්තිය</th>
+                <th>සක්‍රීය දරුවන්</th>
+                <th>පැමිණීම් ගණන</th>
+                <th>Extra Days</th>
+                <th>මෙම මාසයේ ගෙවූ අය</th>
+              </tr>
+            </thead>
+            <tbody id="classSummaryTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="viewForm" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <div>
+            <h3>📝 සිසු ඇතුළත් කිරීමේ Form</h3>
+            <p style="font-size:0.82rem;color:var(--text-muted);">Google Form එක මෙහි Embed කළ හැකි අතර App Form එකෙන්ද කෙළින්ම දරුවන් ඇතුළත් කළ හැකිය.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-primary" onclick="openRegisterModal()">➕ App Form එකෙන් Add කරන්න</button>
+            <button class="btn btn-sm btn-outline" onclick="openGoogleFormNewTab()">↗️ වෙනම Tab එකක</button>
+          </div>
+        </div>
+        <div class="share-box" style="margin-bottom:14px;">
+          <div style="flex:1;min-width:220px;">
+            <label style="font-size:0.75rem;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px;">Google Form URL</label>
+            <input type="url" id="formTabUrlInput" placeholder="https://docs.google.com/forms/d/e/.../viewform" style="width:100%;" oninput="updateFormEmbedFromTab()">
+          </div>
+          <button class="btn btn-sm btn-success" onclick="saveFormUrlFromTab()">💾 Save</button>
+          <button class="btn btn-sm btn-outline" onclick="copyFormLink()">📋 Copy Link</button>
+        </div>
+        <div id="googleFormEmbedWrapper">
+          <div class="alert-box alert-info" id="noFormUrlNotice">
+            <strong>Google Form Link එක තවම ඇතුළත් කර නැත.</strong> ඉහත කොටුවේ ඔබේ Google Form Link එක Paste කර Save කරන්න.
+          </div>
+          <iframe id="googleFormIframe" class="form-embed-frame" style="display:none;" src="" frameborder="0">Loading…</iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. SETTINGS, BACKUP/RESTORE & SYNC -->
+  <div id="tab-settings" class="section">
+    <div class="grid-2">
+      <div>
+        <div class="card">
+          <h2>💾 සම්පූර්ණ දත්ත Backup & Restore (JSON)</h2>
+          <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">
+            සියලුම සිසුන්, පැමිණීම්, ගෙවීම්, විභාග ලකුණු, පන්ති සහ සැකසුම් එකම <strong>.json</strong> ෆයිල් එකක් ලෙස Backup කරගන්න. Phone මාරු කරද්දී හෝ Browser clear වුණත් ක්ෂණිකව Restore කරගත හැක.
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn-primary" onclick="exportFullBackupJSON()">⬇️ Full Backup Download (.json)</button>
+            <label class="btn btn-outline" style="cursor:pointer;">
+              ⬆️ Restore Backup (.json)
+              <input type="file" id="jsonRestoreInput" accept=".json,application/json" style="display:none;" onchange="importFullBackupJSON(event)">
+            </label>
+          </div>
+          <div id="backupMetaText" style="font-size:0.78rem;color:var(--text-muted);margin-top:8px;"></div>
+        </div>
+
+        <div class="card">
+          <h2>🎼 පන්ති කළමනාකරණය (Add / Edit / Close)</h2>
+          <div class="quick-scan-card">
+            <h3>➕ අලුත් පන්තියක් එකතු කරන්න</h3>
+            <div class="form-grid" style="margin-bottom:8px;">
+              <div class="form-group">
+                <label>පන්තියේ නම *</label>
+                <input type="text" id="newClassName" placeholder="උදා: Vocal Class / 2027 Visharad">
+              </div>
+              <div class="form-group">
+                <label>දවස *</label>
+                <select id="newClassDay">
+                  <option value="Monday">Monday (සඳුදා)</option>
+                  <option value="Tuesday">Tuesday (අඟහරුවාදා)</option>
+                  <option value="Wednesday">Wednesday (බදාදා)</option>
+                  <option value="Thursday">Thursday (බ්‍රහස්පතින්දා)</option>
+                  <option value="Friday">Friday (සිකුරාදා)</option>
+                  <option value="Saturday" selected>Saturday (සෙනසුරාදා)</option>
+                  <option value="Sunday">Sunday (ඉරිදා)</option>
+                  <option value="Flexible">Flexible</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>වේලාව *</label>
+                <input type="time" id="newClassTime" value="09:00">
+              </div>
+              <div class="form-group">
+                <label>මූලික ගාස්තුව (රු.) *</label>
+                <input type="number" id="newClassFee" value="2500">
+              </div>
+            </div>
+            <button class="btn btn-success btn-sm" onclick="addNewClass()">➕ පන්තිය එකතු කරන්න</button>
+          </div>
+          <div id="scheduleEditorList" style="max-height:300px;overflow-y:auto;"></div>
+          <button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="saveSchedules()">💾 සියලු පන්ති වෙනස්කම් Save කරන්න</button>
+        </div>
+
+        <div class="card">
+          <h2>💰 අතිරේක ගාස්තු & Google Drive Sync</h2>
+          <div class="form-grid" style="margin-bottom:10px;">
+            <div class="form-group">
+              <label>Orchestra Add-on (රු.)</label>
+              <input type="number" id="orchFeeInput" value="1000">
+            </div>
+            <div class="form-group">
+              <label>2nd / අමතර පන්ති Add-on (රු.)</label>
+              <input type="number" id="secondClassFeeInput" value="500">
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Google Apps Script Web App URL</label>
+            <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+          </div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Google Form Link</label>
+            <input type="url" id="googleFormUrlInput" placeholder="https://docs.google.com/forms/d/e/.../viewform">
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label>Google Form ID (Optional)</label>
+            <input type="text" id="googleFormIdInput" placeholder="Google Form ID">
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="saveSettings()">💾 සැකසුම් සුරකින්න</button>
+            <button class="btn btn-success" onclick="syncNow()">🔄 දැන් Sync කරන්න</button>
+            <button class="btn btn-outline btn-sm" onclick="clearSyncQueue()">🧹 Queue Clear</button>
+          </div>
+          <div id="syncQueueDetail" style="margin-top:10px;font-size:0.78rem;color:var(--text-muted);"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📜 Google Apps Script කේතය (CORS-safe Sync)</h2>
+        <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px;">
+          ඔබේ Google Sheet එකේ <strong>Extensions → Apps Script</strong> වෙත ගොස් පහත කේතය Paste කර <strong>Deploy → Web App (Anyone)</strong> ලෙස Deploy කරන්න.
+        </p>
+        <textarea id="gasCodeBox" rows="24" readonly style="width:100%;font-family:monospace;font-size:0.73rem;background:#1e293b;color:#f1f5f9;"></textarea>
+        <button class="btn btn-sm btn-primary" style="margin-top:8px;" onclick="copyGasCode()">📋 Script කේතය Copy කරන්න</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CLEAN 7-ICON BOTTOM NAVIGATION BAR -->
+<nav class="nav-tabs no-print">
+  <button class="tab-btn active" onclick="switchTab('dashboard', this)">
+    <span class="nav-ico">🏠</span><span>මුල් පිටුව</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('scanner', this)">
+    <span class="nav-ico">📷</span><span>QR Scan</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('students', this)">
+    <span class="nav-ico">👨‍🎓</span><span>දරුවන්</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('classlist', this)">
+    <span class="nav-ico">✅</span><span>ඇගයීම්</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('payments', this)">
+    <span class="nav-ico">💳</span><span>ගෙවීම්</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('examsreports', this)">
+    <span class="nav-ico">🎓</span><span>විභාග/Form</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('settings', this)">
+    <span class="nav-ico">⚙️</span><span>සැකසුම්</span>
+  </button>
+</nav>
+
+<!-- REGISTER NEW STUDENT MODAL -->
+<div class="modal-backdrop" id="registerModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>📝 අලුත් දරුවෙකු ඇතුළත් කිරීම</h2>
+      <button class="btn btn-sm btn-outline" onclick="closeModal('registerModal')">✕ වසන්න</button>
+    </div>
+    <form id="newStudentForm" onsubmit="handleRegisterStudent(event)">
+      <div class="form-grid">
+        <div class="form-group"><label>1. මුලකුරු සමඟ සම්පූර්ණ නම *</label><input type="text" id="regFullName" required placeholder="උදා: A. B. C. Perera"></div>
+        <div class="form-group"><label>2. කතා කරන කෙටි නම *</label><input type="text" id="regShortName" required placeholder="උදා: කවිඳු"></div>
+        <div class="form-group"><label>3. උපන් දිනය *</label><input type="date" id="regBirthday" required></div>
+        <div class="form-group"><label>4. ස්ත්‍රී / පුරුෂ බව</label><select id="regGender"><option value="පුරුෂ">පුරුෂ (Male)</option><option value="ස්ත්‍රී">ස්ත්‍රී (Female)</option></select></div>
+        <div class="form-group"><label>5. Email Address</label><input type="email" id="regEmail" placeholder="example@gmail.com"></div>
+        <div class="form-group"><label>6. Phone Number</label><input type="tel" id="regPhone" placeholder="07X XXXXXXX"></div>
+        <div class="form-group"><label>7. WhatsApp Number</label><input type="tel" id="regWhatsapp" placeholder="07X XXXXXXX"></div>
+        <div class="form-group"><label>8. Parent's Phone Number</label><input type="tel" id="regParentPhone" placeholder="07X XXXXXXX"></div>
+        <div class="form-group"><label>9. පාසල</label><input type="text" id="regSchool" placeholder="පාසලේ නම"></div>
+        <div class="form-group"><label>10. පාසල් ශ්‍රේණිය</label><input type="text" id="regSchoolGrade" placeholder="උදා: Grade 9"></div>
+        <div class="form-group"><label>11. ප්‍රධාන පන්තිය *</label><select id="regPrimaryClass" required onchange="updateRegFeePreview()"></select></div>
+        <div class="form-group"><label>12. දෙවන පන්තිය</label><select id="regSecondaryClass" onchange="updateRegFeePreview()"><option value="">නැත (None)</option></select></div>
+        <div class="form-group"><label>13. ප්‍රධාන සංගීත භාණ්ඩය *</label><input type="text" id="regMainInst" required placeholder="උදා: Violin / Guitar / Vocal"></div>
+        <div class="form-group"><label>14. වෙනත් සංගීත භාණ්ඩ</label><input type="text" id="regOtherInst" placeholder="ඇත්නම් සඳහන් කරන්න"></div>
+        <div class="form-group"><label>15. Orchestra සම්බන්ධ වේද?</label><select id="regOrchJoin" onchange="updateRegFeePreview()"><option value="නැත">නැත</option><option value="ඔව්">ඔව්</option></select></div>
+        <div class="form-group"><label>16. Orchestra භාණ්ඩය</label><input type="text" id="regOrchInst" placeholder="Orchestra භාණ්ඩය"></div>
+      </div>
+      <div class="alert-box alert-info" style="margin-top:12px;margin-bottom:8px;">
+        💰 ඇස්තමේන්තුගත මාසික ගාස්තුව: <strong id="regFeePreview">රු. 2,500/=</strong>
+      </div>
+      <div class="form-grid" style="margin-top:10px;">
+        <div class="form-group"><label>17. ලිපිනය</label><textarea id="regAddress" rows="2"></textarea></div>
+        <div class="form-group"><label>18. විශේෂ කරුණු</label><textarea id="regSpecialFacts" rows="2"></textarea></div>
+        <div class="form-group"><label>19. දෙමාපිය අදහස්</label><textarea id="regParentNotes" rows="2"></textarea></div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('registerModal')">අවලංගු කරන්න</button>
+        <button type="submit" class="btn btn-primary">💾 ලියාපදිංචි කර QR සාදන්න</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- STUDENT PROFILE MODAL -->
+<div class="modal-backdrop" id="profileModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 id="modalTitle">දරුවාගේ Profile</h2>
+      <button class="btn btn-sm btn-outline" onclick="closeModal('profileModal')">✕ වසන්න</button>
+    </div>
+    <div id="profileModalBody"></div>
+  </div>
+</div>
+
+<!-- BACKDATED / EDIT ATTENDANCE MODAL -->
+<div class="modal-backdrop" id="attEditModal">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-header">
+      <h2 id="attModalTitle">📅 පැමිණීම් සටහන</h2>
+      <button class="btn btn-sm btn-outline" onclick="closeModal('attEditModal')">✕</button>
+    </div>
+    <form onsubmit="handleSaveAttModal(event)">
+      <input type="hidden" id="attEditId">
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>දරුවා *</label>
+        <select id="attEditStudent" required></select>
+      </div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>පන්තිය *</label>
+        <select id="attEditClass" required></select>
+      </div>
+      <div class="form-grid" style="margin-bottom:10px;">
+        <div class="form-group"><label>දිනය *</label><input type="date" id="attEditDate" required></div>
+        <div class="form-group"><label>In Time *</label><input type="time" id="attEditIn" required></div>
+        <div class="form-group"><label>Out Time</label><input type="time" id="attEditOut"></div>
+        <div class="form-group"><label>ප්‍රගතිය (Rating)</label>
+          <select id="attEditRating">
+            <option value="">ලකුණු නැත</option>
+            <option value="A">😊 A</option>
+            <option value="B">🙂 B</option>
+            <option value="C">😐 C</option>
+            <option value="S">😕 S</option>
+            <option value="W">😞 W</option>
+          </select>
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:14px;cursor:pointer;">
+        <input type="checkbox" id="attEditExtra">
+        <span>⭐ Extra Class Day එකක් ලෙස සලකුණු කරන්න</span>
+      </label>
+      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;">
+        <button type="button" class="btn btn-danger btn-sm" id="attDeleteBtn" style="display:none;" onclick="deleteAttendanceFromModal()">🗑️ මකන්න</button>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('attEditModal')">අවලංගු</button>
+          <button type="submit" class="btn btn-primary">💾 Save</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- EDIT PAYMENT MODAL -->
+<div class="modal-backdrop" id="payEditModal">
+  <div class="modal-box" style="max-width:460px;">
+    <div class="modal-header">
+      <h2>💳 ගෙවීම් සටහන Edit කරන්න</h2>
+      <button class="btn btn-sm btn-outline" onclick="closeModal('payEditModal')">✕</button>
+    </div>
+    <form onsubmit="handleSavePayModal(event)">
+      <input type="hidden" id="payEditStudentId">
+      <input type="hidden" id="payEditMonth">
+      <div id="payEditHeaderInfo" class="alert-box alert-info" style="margin-bottom:10px;"></div>
+      <div class="form-grid" style="margin-bottom:10px;">
+        <div class="form-group">
+          <label>තත්වය</label>
+          <select id="payEditStatus" onchange="onPayEditStatusChange()">
+            <option value="Paid">Paid (සම්පූර්ණ)</option>
+            <option value="Partial">Partial (අඩක්)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>ගෙවූ මුදල (රු.) *</label>
+          <input type="number" id="payEditAmount" min="0" required>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>ගෙවූ දිනය සහ වේලාව</label>
+        <input type="text" id="payEditDate" placeholder="2026-12-19 10:30">
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>Remark / සටහන</label>
+        <input type="text" id="payEditRemark" placeholder="උදා: Balance next week">
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('payEditModal')">අවලංගු</button>
+        <button type="submit" class="btn btn-primary">💾 Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- QR PRINT SHEET MODAL -->
+<div class="modal-backdrop" id="qrPrintModal">
+  <div class="modal-box" style="max-width:900px;">
+    <div class="modal-header no-print">
+      <h2>🖨️ QR Print Sheet</h2>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sm btn-primary" onclick="window.print()">🖨️ Print / PDF</button>
+        <button class="btn btn-sm btn-outline" onclick="closeModal('qrPrintModal')">✕ වසන්න</button>
+      </div>
+    </div>
+    <div class="no-print form-group" style="margin-bottom:10px;">
+      <label>පන්තිය තෝරන්න (සියලුම සක්‍රීය දරුවන් හෝ එක් පන්තියක්)</label>
+      <select id="qrPrintClassSelect" onchange="renderQrPrintSheet()"></select>
+    </div>
+    <div id="qrPrintSheetArea"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== SAFE HTML ESCAPING ====================
+function esc(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeWaPhone(raw) {
+  let digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0') && digits.length === 10) digits = '94' + digits.slice(1);
+  return digits;
+}
+
+// ==================== DEFAULT CLASSES & SCRIPT ====================
+const DEFAULT_CLASSES = [
+  { id: 'V-PRA', name: 'Visharad - Praweshika', day: 'Saturday', time: '08:30', baseFee: 2500, active: true },
+  { id: 'V-PRT', name: 'Visharad - Prathama', day: 'Saturday', time: '10:30', baseFee: 2500, active: true },
+  { id: 'V-MAD', name: 'Visharad - Madhyama', day: 'Saturday', time: '13:00', baseFee: 2500, active: true },
+  { id: 'V-PT1', name: 'Visharad - Pt 1', day: 'Sunday', time: '08:30', baseFee: 2500, active: true },
+  { id: 'V-PT2', name: 'Visharad - Pt 2', day: 'Sunday', time: '10:30', baseFee: 2500, active: true },
+  { id: 'G-08',  name: 'Grade 8 (Syllabus)', day: 'Friday', time: '14:30', baseFee: 2500, active: true },
+  { id: 'G-09',  name: 'Grade 9 (Syllabus)', day: 'Friday', time: '14:30', baseFee: 2500, active: true },
+  { id: 'G-10',  name: 'Grade 10 (Syllabus)', day: 'Sunday', time: '14:00', baseFee: 2500, active: true },
+  { id: 'G-11',  name: 'Grade 11 (Syllabus)', day: 'Sunday', time: '16:00', baseFee: 2500, active: true },
+  { id: 'KIDS',  name: 'Kids Class', day: 'Saturday', time: '15:30', baseFee: 2500, active: true },
+  { id: 'INDIV', name: 'Individual Class', day: 'Flexible', time: '16:00', baseFee: 3500, active: true },
+  { id: 'ORCH',  name: 'Orchestra Practice', day: 'Sunday', time: '16:30', baseFee: 1000, active: true }
+];
+
+const GAS_SCRIPT_TEMPLATE = `// Sihina Music Academy v6.0 - Google Apps Script (JSON + CORS Friendly)
+function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const formSheet = ss.getSheets()[0];
+  const rows = formSheet.getDataRange().getValues();
+  const students = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r[2] && !r[3]) continue;
+    const rawClassGrade = String(r[10] || '');
+    const classParts = rawClassGrade.split(',').map(s => s.trim()).filter(Boolean);
+    const orchRaw = String(r[13] || '');
+    const isOrch = (orchRaw.includes('ඔව්') || orchRaw.toLowerCase().includes('yes')) && !orchRaw.includes('නැත');
+    students.push({
+      rowIndex: i + 1,
+      id: r[17] || ('SMA-' + String(i).padStart(3, '0')),
+      timestamp: r[0],
+      email: r[1] || '',
+      fullName: r[2] || '',
+      shortName: r[3] || r[2] || '',
+      birthday: r[4] ? Utilities.formatDate(new Date(r[4]), Session.getScriptTimeZone(), 'yyyy-MM-dd') : '',
+      address: r[5] || '',
+      phone: String(r[6] || ''),
+      whatsapp: String(r[7] || ''),
+      parentPhone: String(r[8] || ''),
+      school: r[9] || '',
+      schoolGrade: rawClassGrade,
+      primaryClass: classParts[0] || 'Visharad - Praweshika',
+      secondaryClass: r[18] || classParts[1] || '',
+      mainInstrument: r[11] || '',
+      otherInstrument: r[12] || '',
+      orchestraJoin: isOrch ? 'ඔව්' : 'නැත',
+      orchestraInstrument: r[14] || '',
+      specialFacts: r[15] || '',
+      parentNotes: r[16] || '',
+      gender: r[19] || 'පුරුෂ'
+    });
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', students }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const formSheet = ss.getSheets()[0];
+
+    if (data.action === 'addStudent' || data.action === 'updateStudent') {
+      const s = data.student;
+      const combined = s.secondaryClass ? (s.primaryClass + ', ' + s.secondaryClass) : (s.primaryClass || '');
+      const rowVals = [
+        s.timestamp || new Date(), s.email, s.fullName, s.shortName, s.birthday,
+        s.address, s.phone, s.whatsapp, s.parentPhone, s.school, combined,
+        s.mainInstrument, s.otherInstrument, s.orchestraJoin, s.orchestraInstrument,
+        s.specialFacts, s.parentNotes, s.id, s.secondaryClass || '', s.gender || 'පුරුෂ'
+      ];
+      if (data.action === 'updateStudent' && s.rowIndex) {
+        formSheet.getRange(s.rowIndex, 1, 1, rowVals.length).setValues([rowVals]);
+      } else {
+        formSheet.appendRow(rowVals);
+      }
+    } else if (data.action === 'logAttendance') {
+      const sh = getOrCreateSheet(ss, 'Attendance', ['ID','StudentID','ShortName','Class','Date','InTime','OutTime','ExtraDay','Punctuality','Rating']);
+      const a = data.record;
+      sh.appendRow([a.id, a.studentId, a.shortName, a.className, a.date, a.inTime, a.outTime, a.extraDay, a.punctuality, a.rating]);
+    } else if (data.action === 'logPayment') {
+      const sh = getOrCreateSheet(ss, 'Payments', ['ID','StudentID','ShortName','Month','Status','ExpectedFee','PaidAmount','Balance','Remark','PaidDateTime']);
+      const p = data.record;
+      sh.appendRow([p.id, p.studentId, p.shortName, p.month, p.status, p.expectedFee, p.paidAmount, p.balance, p.remark, p.paidAt]);
+    } else if (data.action === 'logExam') {
+      const sh = getOrCreateSheet(ss, 'Exams', ['ID','StudentID','ShortName','Category','Year','LevelTerm','Theory','Practical','Division','TotalMarks','Note']);
+      const ex = data.record;
+      sh.appendRow([ex.id, ex.studentId, ex.shortName, ex.category, ex.year, ex.levelTerm, ex.theory, ex.practical, ex.division, ex.totalMarks, ex.note]);
+    } else if (data.action === 'addClassToForm' && data.classObj) {
+      const clsSheet = getOrCreateSheet(ss, 'Classes', ['ID','Name','Day','Time','BaseFee','Active']);
+      clsSheet.appendRow([data.classObj.id, data.classObj.name, data.classObj.day, data.classObj.time, data.classObj.baseFee, data.classObj.active]);
+    }
+    return ContentService.createTextOutput(JSON.stringify({ status: 'saved' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function getOrCreateSheet(ss, name, headers) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(headers); }
+  return sh;
+}`;
+
+// ==================== STATE ====================
+const STORAGE_KEY = 'sma_academy_db_v6';
+let studentListMode = 'active';
+let lastSyncError = '';
+let state = {
+  students: [],
+  attendance: [],
+  payments: [],
+  exams: [],
+  classes: JSON.parse(JSON.stringify(DEFAULT_CLASSES)),
+  settings: {
+    gasUrl: '',
+    googleFormId: '',
+    googleFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSfJv23XshtbeaJNMlg38LHEdVErkZsHKHmd-_wbbWPNvObYdA/viewform?usp=header',
+    orchestraFee: 1000,
+    secondClassFee: 500
+  },
+  syncQueue: [],
+  classExtraFlags: {},
+  lastBackupAt: ''
+};
+
+function loadState() {
+  const saved = localStorage.getItem(STORAGE_KEY)
+    || localStorage.getItem('sma_academy_db_v5')
+    || localStorage.getItem('sma_academy_db_v3')
+    || localStorage.getItem('sma_academy_db_v2');
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      state = {
+        ...state,
+        ...parsed,
+        settings: { ...state.settings, ...(parsed.settings || {}) }
+      };
+      if (!state.classes || !state.classes.length) {
+        state.classes = JSON.parse(JSON.stringify(DEFAULT_CLASSES));
+      } else {
+        state.classes = state.classes.map(c => ({ baseFee: 2500, active: true, ...c }));
+      }
+      if (!Array.isArray(state.syncQueue)) state.syncQueue = [];
+    } catch (e) { console.error(e); }
+  } else {
+    seedSampleData();
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateOfflineBadge();
+}
+
+function seedSampleData() {
+  const md = getTodayStr().slice(5);
+  state.students = [
+    {
+      id: 'SMA-001', timestamp: '2026-01-10', email: 'kavindu@example.com',
+      fullName: 'K. M. Kavindu Nimsara', shortName: 'කවිඳු',
+      birthday: '2011-' + md, gender: 'පුරුෂ', address: 'කුරුණෑගල',
+      phone: '0711234567', whatsapp: '0711234567', parentPhone: '0771234567',
+      school: 'Maliyadeva College', schoolGrade: 'Grade 9',
+      primaryClass: 'Grade 9 (Syllabus)', secondaryClass: 'Visharad - Praweshika',
+      mainInstrument: 'Violin', otherInstrument: 'Guitar',
+      orchestraJoin: 'ඔව්', orchestraInstrument: 'Violin',
+      specialFacts: 'සමස්ත ලංකා තරඟ සඳහා පුහුණු වේ', parentNotes: 'ඉතා උනන්දුවෙන් පුහුණු වේ'
+    },
+    {
+      id: 'SMA-002', timestamp: '2026-02-05', email: 'senuri@example.com',
+      fullName: 'H. M. Senuri Wijesinghe', shortName: 'සෙනුරි',
+      birthday: '2012-06-15', gender: 'ස්ත්‍රී', address: 'පොල්ගහවෙල',
+      phone: '0729876543', whatsapp: '0729876543', parentPhone: '0769876543',
+      school: 'Holy Family Convent', schoolGrade: 'Grade 8',
+      primaryClass: 'Visharad - Prathama', secondaryClass: '',
+      mainInstrument: 'Sitar', otherInstrument: 'Vocal',
+      orchestraJoin: 'ඔව්', orchestraInstrument: 'Sitar',
+      specialFacts: '', parentNotes: ''
+    }
+  ];
+  saveState();
+}
+
+// ==================== FEES & HELPERS ====================
+function getActiveClasses() { return state.classes.filter(c => c.active !== false); }
+function calculateStudentMonthlyFee(s) {
+  const cls = state.classes.find(c => c.name === s.primaryClass);
+  const baseFee = cls ? Number(cls.baseFee || 2500) : 2500;
+  const orchFee = s.orchestraJoin === 'ඔව්' ? Number(state.settings.orchestraFee ?? 1000) : 0;
+  const secondFee = s.secondaryClass ? Number(state.settings.secondClassFee ?? 500) : 0;
+  return baseFee + orchFee + secondFee;
+}
+function updateRegFeePreview() {
+  const preview = calculateStudentMonthlyFee({
+    primaryClass: document.getElementById('regPrimaryClass').value,
+    secondaryClass: document.getElementById('regSecondaryClass').value,
+    orchestraJoin: document.getElementById('regOrchJoin').value
+  });
+  const el = document.getElementById('regFeePreview');
+  if (el) el.textContent = `රු. ${preview.toLocaleString()}/=`;
+}
+function getTodayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function getNowTimeStr() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function getCurrentMonthStr() { return getTodayStr().slice(0, 7); }
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+function queueSync(action, payload, extra = {}) {
+  state.syncQueue.push({
+    id: Date.now() + Math.random(),
+    action,
+    payload,
+    ...extra,
+    retries: 0,
+    lastError: '',
+    time: new Date().toISOString()
+  });
+  saveState();
+  if (navigator.onLine && state.settings.gasUrl) syncNow(true);
+}
+
+// UPDATED: Do NOT archive students who have no attendance records yet (e.g., imported from Google Sheet)
+function isInactive3Months(student) {
+  const stAtt = state.attendance
+    .filter(a => a.studentId === student.id)
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  if (!stAtt.length) return false;
+
+  const lastDate = new Date(stAtt[0].date);
+  if (isNaN(lastDate.getTime())) return false;
+  return Math.floor((new Date(getTodayStr()) - lastDate) / (1000 * 60 * 60 * 24)) >= 90;
+}
+function getActiveStudents() { return state.students.filter(s => !isInactive3Months(s)); }
+function getArchivedStudents() { return state.students.filter(s => isInactive3Months(s)); }
+
+// ==================== NAVIGATION ====================
+function switchTab(tabId, btnEl) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const target = document.getElementById('tab-' + tabId);
+  if (target) target.classList.add('active');
+  if (btnEl) {
+    btnEl.classList.add('active');
+    btnEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  refreshAllViews();
+}
+function goTab(tabId) {
+  const btns = document.querySelectorAll('.tab-btn');
+  const map = ['dashboard','scanner','students','classlist','payments','examsreports','settings'];
+  const idx = map.indexOf(tabId);
+  if (idx >= 0) switchTab(tabId, btns[idx]);
+}
+function openDefaultersQuick() {
+  goTab('payments');
+  document.getElementById('payStatusFilter').value = 'Defaulters';
+  renderPaymentsTable();
+}
+function showDefaultersOnly() {
+  document.getElementById('payStatusFilter').value = 'Defaulters';
+  renderPaymentsTable();
+}
+function setStudentListMode(mode) {
+  studentListMode = mode;
+  document.getElementById('subActiveBtn').classList.toggle('active', mode === 'active');
+  document.getElementById('subArchiveBtn').classList.toggle('active', mode === 'archive');
+  renderStudentsTable();
+}
+function setExamReportMode(mode) {
+  document.getElementById('subExamsBtn').classList.toggle('active', mode === 'exams');
+  document.getElementById('subReportsBtn').classList.toggle('active', mode === 'reports');
+  document.getElementById('subFormBtn').classList.toggle('active', mode === 'form');
+  document.getElementById('viewExams').style.display = mode === 'exams' ? 'block' : 'none';
+  document.getElementById('viewReports').style.display = mode === 'reports' ? 'block' : 'none';
+  document.getElementById('viewForm').style.display = mode === 'form' ? 'block' : 'none';
+  if (mode === 'reports') renderReports();
+  if (mode === 'form') renderFormTab();
+}
+function openRegisterModal() {
+  populateClassDropdowns();
+  updateRegFeePreview();
+  document.getElementById('registerModal').classList.add('open');
+}
+
+// ==================== DROPDOWNS ====================
+function populateClassDropdowns() {
+  const activeClasses = getActiveClasses();
+  const ids = ['scanSessionSelect','filterClass','regPrimaryClass','regSecondaryClass','ratingClassSelect','payClassFilter','reportClassFilter','attEditClass','qrPrintClassSelect'];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const prev = el.value;
+    const keepFirst = ['filterClass','regSecondaryClass','payClassFilter','reportClassFilter'].includes(id);
+    let firstOpt = keepFirst ? el.options[0].outerHTML : '';
+    if (id === 'qrPrintClassSelect') firstOpt = '<option value="">සියලුම සක්‍රීය දරුවන්</option>';
+    el.innerHTML = firstOpt + activeClasses.map(c => `<option value="${esc(c.name)}">${esc(c.name)} (${esc(c.day)} ${esc(c.time)} • රු.${esc(c.baseFee)})</option>`).join('');
+    if (prev && Array.from(el.options).some(o => o.value === prev)) el.value = prev;
+  });
+
+  const active = getActiveStudents();
+  ['manualScanStudent','examStudentSelect','attEditStudent'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const prev = el.value;
+    el.innerHTML = active.map(s => `<option value="${esc(s.id)}">${esc(s.shortName)} — ${esc(s.fullName)} (${esc(s.id)})</option>`).join('');
+    if (prev && Array.from(el.options).some(o => o.value === prev)) el.value = prev;
+  });
+}
+
+// ==================== BIRTHDAYS ====================
+function renderBirthdays() {
+  const todayMD = getTodayStr().slice(5);
+  const bdays = getActiveStudents().filter(s => s.birthday && s.birthday.slice(5) === todayMD);
+  document.getElementById('bdayCount').textContent = bdays.length;
+  const listEl = document.getElementById('bdayList');
+  if (!bdays.length) { listEl.innerHTML = 'අද දින උපන්දින සමරන දරුවන් නොමැත.'; return; }
+  listEl.innerHTML = bdays.map(s => `
+    <div style="padding:8px 4px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+      <div><strong>🎉 ${esc(s.shortName)}</strong> <span style="color:var(--text-muted);">(${esc(s.fullName)})</span><br><small style="color:var(--text-muted);">${esc(s.primaryClass)}</small></div>
+      <button class="btn btn-sm btn-outline" onclick="openProfile('${esc(s.id)}');toggleNotif();">Profile</button>
+    </div>
+  `).join('');
+}
+function toggleNotif() { document.getElementById('notifDropdown').classList.toggle('open'); }
+
+// ==================== DASHBOARD ====================
+function renderDashboard() {
+  const active = getActiveStudents();
+  const today = getTodayStr();
+  const curMonth = getCurrentMonthStr();
+  const todayAtt = state.attendance.filter(a => a.date === today);
+  const paidThisMonth = state.payments.filter(p => p.month === curMonth && (p.status === 'Paid' || p.status === 'Partial'));
+  document.getElementById('statActive').textContent = active.length;
+  document.getElementById('statTodayAtt').textContent = todayAtt.length;
+  document.getElementById('statPaidMonth').textContent = paidThisMonth.length;
+  document.getElementById('statOrch').textContent = active.filter(s => s.orchestraJoin === 'ඔව්').length;
+
+  const recentEl = document.getElementById('todayRecentAtt');
+  recentEl.innerHTML = !todayAtt.length ? 'අද තවමත් පැමිණීම් සටහන් වී නැත.' :
+    todayAtt.slice().reverse().slice(0, 8).map(a => `
+      <div style="padding:7px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <span><strong>${esc(a.shortName)}</strong> <small style="color:var(--text-muted);">(${esc(a.className)})</small> ${a.extraDay ? '<span class="badge badge-partial">Extra</span>' : ''}</span>
+        <span style="font-size:0.8rem;">In: ${esc(a.inTime)} ${a.outTime ? '| Out: ' + esc(a.outTime) : ''} ${a.rating ? '| <span class="badge badge-info">' + esc(a.rating) + '</span>' : ''}</span>
+      </div>`).join('');
+
+  document.getElementById('classSchedulePreview').innerHTML = getActiveClasses().map(c => `
+    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">
+      <span><strong>${esc(c.name)}</strong></span>
+      <span style="color:var(--text-muted);">${esc(c.day)} • ${esc(c.time)} • <strong style="color:var(--primary);">රු. ${Number(c.baseFee || 2500).toLocaleString()}</strong></span>
+    </div>`).join('');
+}
+
+// ==================== QR SCANNER ====================
+let html5QrScanner = null;
+let lastScanTracker = {};
+function startCameraScan() {
+  if (html5QrScanner) return;
+  html5QrScanner = new Html5Qrcode("qr-reader");
+  html5QrScanner.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: { width: 230, height: 230 } },
+    (decodedText) => processQrScan(decodedText.trim()),
+    () => {}
+  ).catch(err => showToast("කැමරාව ආරම්භ කළ නොහැක: " + err));
+}
+function stopCameraScan() {
+  if (html5QrScanner) {
+    html5QrScanner.stop().then(() => { html5QrScanner.clear(); html5QrScanner = null; }).catch(() => {});
+  }
+}
+function simulateScan() {
+  const id = document.getElementById('manualScanStudent').value;
+  if (id) processQrScan(id);
+}
+function toggleClassExtraDay() {
+  const session = document.getElementById('scanSessionSelect').value;
+  const key = getTodayStr() + '_' + session;
+  state.classExtraFlags[key] = document.getElementById('classExtraDayToggle').checked;
+  saveState();
+  showToast(state.classExtraFlags[key] ? '⭐ අද මෙම පන්තිය Extra Day ලෙස සලකුණු විය' : 'සාමාන්‍ය පන්ති දිනයක් ලෙස සකසන ලදී');
+}
+function processQrScan(scannedCode) {
+  const student = state.students.find(s => s.id.toLowerCase() === scannedCode.toLowerCase());
+  if (!student) { showToast("❌ හඳුනා නොගත් QR කේතයකි: " + scannedCode); return; }
+  const nowMs = Date.now();
+  if (nowMs - (lastScanTracker[student.id] || 0) < 120000) {
+    if (!confirm(`⚠️ ${student.shortName} මීට සුළු මොහොතකට පෙර Scan කර ඇත.\n\nමෙය පන්තිය අවසන් වී පිටව යන (Out Time) Scan එකක්ද?`)) return;
+  }
+  lastScanTracker[student.id] = nowMs;
+
+  const selectedSession = document.getElementById('scanSessionSelect').value;
+  const today = getTodayStr();
+  const nowTime = getNowTimeStr();
+  const extraKey = today + '_' + selectedSession;
+  const monthlyCount = state.attendance.filter(a => a.studentId === student.id && a.date.startsWith(today.slice(0, 7)) && a.className === selectedSession).length;
+  const autoExtra = Boolean(state.classExtraFlags[extraKey]) || monthlyCount >= 4;
+
+  let existing = state.attendance.find(a => a.studentId === student.id && a.date === today && a.className === selectedSession && !a.outTime);
+  let modeText = '', recordObj = null;
+  if (!existing) {
+    const clsObj = state.classes.find(c => c.name === selectedSession);
+    const punctuality = (clsObj && clsObj.time) ? (nowTime <= clsObj.time ? 'Early / On-Time' : 'Late') : 'On-Time';
+    recordObj = {
+      id: 'ATT-' + Date.now(), studentId: student.id, shortName: student.shortName,
+      className: selectedSession, date: today, inTime: nowTime, outTime: '',
+      extraDay: autoExtra, punctuality, rating: ''
+    };
+    state.attendance.push(recordObj);
+    modeText = `✅ පැමිණීම (IN) — ${nowTime} (${punctuality})`;
+  } else {
+    existing.outTime = nowTime;
+    recordObj = existing;
+    modeText = `👋 පිටවීම (OUT) — ${nowTime}`;
+  }
+  saveState();
+  queueSync('logAttendance', recordObj);
+  renderScanResultCard(student, recordObj, modeText);
+  refreshAllViews();
+}
+function renderScanResultCard(student, attRecord, modeText) {
+  const curMonth = getCurrentMonthStr();
+  const expectedFee = calculateStudentMonthlyFee(student);
+  const payRec = state.payments.find(p => p.studentId === student.id && p.month === curMonth);
+  const payStatus = payRec ? payRec.status : 'Unpaid';
+  const bal = payRec ? Math.max(0, Number(payRec.balance ?? (expectedFee - Number(payRec.paidAmount || 0)))) : expectedFee;
+  const emojis = { A: '😊', B: '🙂', C: '😐', S: '😕', W: '😞' };
+
+  document.getElementById('scanResultBody').innerHTML = `
+    <div class="alert-box alert-success">
+      <strong>${esc(modeText)}</strong><br>
+      පන්තිය: <strong>${esc(attRecord.className)}</strong>
+      ${attRecord.extraDay ? '<span class="badge badge-partial" style="margin-left:6px;">⭐ Extra Day</span>' : ''}
+    </div>
+    <div class="quick-scan-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div>
+          <h3 style="font-size:1.12rem;margin-bottom:2px;">${esc(student.shortName)} <span class="badge badge-gray">${esc(student.id)}</span></h3>
+          <div style="font-size:0.8rem;color:var(--text-muted);">${esc(student.fullName)} • ${esc(student.mainInstrument)}</div>
+        </div>
+        <button class="btn btn-sm btn-outline" onclick="openProfile('${esc(student.id)}')">✏️ Edit</button>
+      </div>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;cursor:pointer;">
+        <input type="checkbox" ${attRecord.extraDay ? 'checked' : ''} onchange="toggleSingleAttExtra('${esc(attRecord.id)}', this.checked)">
+        <span>මෙය <strong>Extra Day</strong> එකක් ලෙස සලකුණු කරන්න</span>
+      </label>
+    </div>
+    <div class="quick-scan-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong style="font-size:0.86rem;">💳 ගෙවීම් (${esc(curMonth)}) — රු. ${expectedFee.toLocaleString()}/=</strong>
+        <span class="badge ${payStatus === 'Paid' ? 'badge-paid' : payStatus === 'Partial' ? 'badge-partial' : 'badge-unpaid'}">${esc(payStatus)}</span>
+      </div>
+      <div style="font-size:0.79rem;color:var(--text-muted);margin-bottom:8px;">
+        ${payRec ? `ගෙවූ: රු. ${Number(payRec.paidAmount || 0).toLocaleString()}/= | Balance: <strong>රු. ${bal.toLocaleString()}/=</strong>` : `හිඟ මුදල: <strong>රු. ${expectedFee.toLocaleString()}/=</strong>`}
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-sm btn-success" onclick="quickPay('${esc(student.id)}', 'Paid')">✅ Paid</button>
+        <button class="btn btn-sm btn-warning" onclick="openPayEditModal('${esc(student.id)}', '${esc(curMonth)}')">✏️ Edit/Partial</button>
+        ${payStatus !== 'Unpaid' ? `<button class="btn btn-sm btn-danger" onclick="undoPay('${esc(student.id)}', '${esc(curMonth)}')">↩️ Undo</button>` : ''}
+      </div>
+    </div>
+    <div class="quick-scan-card" style="margin-bottom:0;">
+      <strong style="font-size:0.86rem;display:block;margin-bottom:8px;">🎯 අද පුහුණු සාර්ථකත්වය:</strong>
+      <div class="rating-group">
+        ${['A','B','C','S','W'].map(g => `<button class="rate-btn ${attRecord.rating === g ? 'active-' + g : ''}" onclick="setAttendanceRating('${esc(attRecord.id)}', '${g}', '${esc(student.id)}')">${emojis[g]} ${g}</button>`).join('')}
+      </div>
+    </div>
+  `;
+}
+function toggleSingleAttExtra(attId, isExtra) {
+  const rec = state.attendance.find(a => a.id === attId);
+  if (rec) { rec.extraDay = isExtra; saveState(); queueSync('logAttendance', rec); showToast(isExtra ? '⭐ Extra Day ලෙස සටහන් විය' : 'Extra Day ඉවත් කරන ලදී'); }
+}
+function setAttendanceRating(attId, grade, studentId) {
+  const rec = state.attendance.find(a => a.id === attId);
+  if (rec) {
+    rec.rating = grade; saveState(); queueSync('logAttendance', rec);
+    showToast(`🎯 ප්‍රගතිය "${grade}" ලෙස සටහන් විය`);
+    const st = state.students.find(s => s.id === studentId);
+    if (st && document.getElementById('tab-scanner').classList.contains('active')) renderScanResultCard(st, rec, `ප්‍රගතිය (${grade}) යාවත්කාලීන විය`);
+    renderClassRatingList();
+  }
+}
+
+// ==================== REGISTER STUDENT ====================
+function handleRegisterStudent(e) {
+  e.preventDefault();
+  const newId = 'SMA-' + String(state.students.length + 1).padStart(3, '0');
+  const student = {
+    id: newId, timestamp: new Date().toISOString(),
+    fullName: document.getElementById('regFullName').value.trim(),
+    shortName: document.getElementById('regShortName').value.trim(),
+    birthday: document.getElementById('regBirthday').value,
+    gender: document.getElementById('regGender').value,
+    email: document.getElementById('regEmail').value.trim(),
+    phone: document.getElementById('regPhone').value.trim(),
+    whatsapp: document.getElementById('regWhatsapp').value.trim(),
+    parentPhone: document.getElementById('regParentPhone').value.trim(),
+    school: document.getElementById('regSchool').value.trim(),
+    schoolGrade: document.getElementById('regSchoolGrade').value.trim(),
+    primaryClass: document.getElementById('regPrimaryClass').value,
+    secondaryClass: document.getElementById('regSecondaryClass').value,
+    mainInstrument: document.getElementById('regMainInst').value.trim(),
+    otherInstrument: document.getElementById('regOtherInst').value.trim(),
+    orchestraJoin: document.getElementById('regOrchJoin').value,
+    orchestraInstrument: document.getElementById('regOrchInst').value.trim(),
+    address: document.getElementById('regAddress').value.trim(),
+    specialFacts: document.getElementById('regSpecialFacts').value.trim(),
+    parentNotes: document.getElementById('regParentNotes').value.trim()
+  };
+  state.students.push(student); saveState(); queueSync('addStudent', student);
+  e.target.reset(); closeModal('registerModal');
+  showToast(`✅ ${student.shortName} (${newId}) ලියාපදිංචි විය!`);
+  refreshAllViews(); openProfile(newId);
+}
+
+// ==================== STUDENTS TABLE & PROFILE ====================
+function renderStudentsTable() {
+  const activeAll = getActiveStudents();
+  const archiveAll = getArchivedStudents();
+  document.getElementById('activeCountLbl').textContent = activeAll.length;
+  document.getElementById('archiveCountLbl').textContent = archiveAll.length;
+  const baseList = studentListMode === 'active' ? activeAll : archiveAll;
+  const q = (document.getElementById('studentSearch').value || '').toLowerCase();
+  const fClass = document.getElementById('filterClass').value;
+  const fInst = (document.getElementById('filterInstrument').value || '').toLowerCase();
+  const fOrch = document.getElementById('filterOrchestra').value;
+  const curMonth = getCurrentMonthStr();
+
+  const list = baseList.filter(s => {
+    const matchText = !q || (s.shortName||'').toLowerCase().includes(q) || (s.fullName||'').toLowerCase().includes(q) || (s.id||'').toLowerCase().includes(q) || (s.school||'').toLowerCase().includes(q) || (s.phone||'').includes(q);
+    const matchClass = !fClass || s.primaryClass === fClass || s.secondaryClass === fClass || (fClass === 'Orchestra Practice' && s.orchestraJoin === 'ඔව්');
+    const matchInst = !fInst || (s.mainInstrument||'').toLowerCase().includes(fInst) || (s.otherInstrument||'').toLowerCase().includes(fInst);
+    const matchOrch = !fOrch || s.orchestraJoin === fOrch;
+    return matchText && matchClass && matchInst && matchOrch;
+  });
+
+  const tbody = document.getElementById('studentsTableBody');
+  if (!list.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">ගැළපෙන දරුවන් හමු නොවීය.</td></tr>'; return; }
+
+  tbody.innerHTML = list.map(s => {
+    const pay = state.payments.find(p => p.studentId === s.id && p.month === curMonth);
+    const pStatus = pay ? pay.status : 'Unpaid';
+    const fee = calculateStudentMonthlyFee(s);
+    return `
+      <tr>
+        <td>
+          <div style="font-size:0.95rem;font-weight:700;color:var(--primary);">${esc(s.shortName)} <span class="badge badge-gray">${esc(s.id)}</span></div>
+          <div style="font-size:0.78rem;color:var(--text-muted);">${esc(s.fullName)} • ${esc(s.mainInstrument)}</div>
+        </td>
+        <td>
+          <span class="badge badge-info">${esc(s.primaryClass)}</span>
+          ${s.secondaryClass ? `<br><span class="badge badge-gray" style="margin-top:3px;">+ ${esc(s.secondaryClass)}</span>` : ''}
+          ${s.orchestraJoin === 'ඔව්' ? `<br><span class="badge badge-paid" style="margin-top:3px;">🎻 Orchestra</span>` : ''}
+        </td>
+        <td><strong>රු. ${fee.toLocaleString()}/=</strong></td>
+        <td><span class="badge ${pStatus === 'Paid' ? 'badge-paid' : pStatus === 'Partial' ? 'badge-partial' : 'badge-unpaid'}">${esc(pStatus)}</span></td>
+        <td>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-primary" onclick="openProfile('${esc(s.id)}')">👤 Profile</button>
+            ${studentListMode === 'archive' ? `<button class="btn btn-sm btn-success" onclick="reactivateStudent('${esc(s.id)}')">♻️ Active</button>` : ''}
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+function reactivateStudent(studentId) {
+  const st = state.students.find(s => s.id === studentId);
+  if (!st) return;
+  markListIn(studentId, st.primaryClass, getTodayStr());
+  showToast('✅ දරුවා නැවත Active ලැයිස්තුවට එක් කළා!');
+  setStudentListMode('active');
+}
+function openProfile(studentId) {
+  const s = state.students.find(st => st.id === studentId);
+  if (!s) return;
+  const stAtt = state.attendance.filter(a => a.studentId === s.id).slice().reverse();
+  const stPays = state.payments.filter(p => p.studentId === s.id).slice().reverse();
+  const stExams = state.exams.filter(ex => ex.studentId === s.id).slice().reverse();
+  const fee = calculateStudentMonthlyFee(s);
+
+  document.getElementById('modalTitle').textContent = `👤 ${s.shortName} (${s.id})`;
+  document.getElementById('profileModalBody').innerHTML = `
+    <div class="grid-2" style="margin-bottom:14px;">
+      <div class="qr-box">
+        <div id="profileQrContainer"></div>
+        <div style="font-weight:700;margin-top:8px;">${esc(s.shortName)} (${esc(s.id)})</div>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:4px;">${esc(s.primaryClass)}</div>
+        <div class="badge badge-info" style="margin-bottom:10px;">මාසික ගාස්තුව: රු. ${fee.toLocaleString()}/=</div>
+        <button class="btn btn-sm btn-success" onclick="downloadStudentQR('${esc(s.id)}', '${esc(s.shortName)}')">⬇️ QR Download</button>
+      </div>
+      <div>
+        <h3>තොරතුරු සංස්කරණය</h3>
+        <div class="form-grid">
+          <div class="form-group"><label>කෙටි නම</label><input id="edShortName" value="${esc(s.shortName)}"></div>
+          <div class="form-group"><label>සම්පූර්ණ නම</label><input id="edFullName" value="${esc(s.fullName)}"></div>
+          <div class="form-group"><label>ප්‍රධාන පන්තිය</label><select id="edPrimaryClass">${state.classes.map(c => `<option value="${esc(c.name)}" ${c.name === s.primaryClass ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+          <div class="form-group"><label>දෙවන පන්තිය</label><select id="edSecondaryClass"><option value="">නැත</option>${state.classes.map(c => `<option value="${esc(c.name)}" ${c.name === s.secondaryClass ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+          <div class="form-group"><label>ප්‍රධාන භාණ්ඩය</label><input id="edMainInst" value="${esc(s.mainInstrument || '')}"></div>
+          <div class="form-group"><label>වෙනත් භාණ්ඩ</label><input id="edOtherInst" value="${esc(s.otherInstrument || '')}"></div>
+          <div class="form-group"><label>Orchestra</label><select id="edOrchJoin"><option value="නැත" ${s.orchestraJoin !== 'ඔව්' ? 'selected' : ''}>නැත</option><option value="ඔව්" ${s.orchestraJoin === 'ඔව්' ? 'selected' : ''}>ඔව්</option></select></div>
+          <div class="form-group"><label>Orchestra භාණ්ඩය</label><input id="edOrchInst" value="${esc(s.orchestraInstrument || '')}"></div>
+          <div class="form-group"><label>උපන් දිනය</label><input type="date" id="edBirthday" value="${esc(s.birthday || '')}"></div>
+          <div class="form-group"><label>පාසල</label><input id="edSchool" value="${esc(s.school || '')}"></div>
+          <div class="form-group"><label>WhatsApp / Phone</label><input id="edPhone" value="${esc(s.whatsapp || s.phone || '')}"></div>
+          <div class="form-group"><label>Parent Phone</label><input id="edParentPhone" value="${esc(s.parentPhone || '')}"></div>
+        </div>
+        <div class="form-group" style="margin-top:8px;"><label>ලිපිනය</label><input id="edAddress" value="${esc(s.address || '')}"></div>
+        <div class="form-group" style="margin-top:8px;"><label>විශේෂ කරුණු</label><input id="edSpecialFacts" value="${esc(s.specialFacts || '')}"></div>
+        <div class="form-group" style="margin-top:8px;"><label>දෙමාපිය අදහස්</label><input id="edParentNotes" value="${esc(s.parentNotes || '')}"></div>
+        <button class="btn btn-primary" style="margin-top:10px;" onclick="saveProfileEdit('${esc(s.id)}')">💾 Save & Update</button>
+      </div>
+    </div>
+    <hr style="margin:12px 0;border:none;border-top:1px solid var(--border);">
+    <h3>📅 පැමිණීම් (${stAtt.length})</h3>
+    <div class="table-wrap" style="max-height:180px;overflow-y:auto;margin-bottom:12px;">
+      <table>
+        <thead><tr><th>දිනය</th><th>පන්තිය</th><th>In / Out</th><th>ප්‍රගතිය</th><th>Edit</th></tr></thead>
+        <tbody>
+          ${stAtt.length ? stAtt.map(a => `<tr><td>${esc(a.date)}</td><td>${esc(a.className)}</td><td>${esc(a.inTime)} - ${esc(a.outTime || '...')} ${a.extraDay ? '⭐' : ''}</td><td><strong>${esc(a.rating || '-')}</strong></td><td><button class="btn btn-sm btn-outline" onclick="openEditAttModal('${esc(a.id)}')">✏️</button></td></tr>`).join('') : '<tr><td colspan="5">පැමිණීම් සටහන් නැත.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+    <h3>💳 ගෙවීම් ඉතිහාසය (${stPays.length})</h3>
+    <div class="table-wrap" style="max-height:150px;overflow-y:auto;margin-bottom:12px;">
+      <table>
+        <thead><tr><th>මාසය</th><th>තත්වය</th><th>ගෙවූ / Balance</th><th>දිනය</th><th>Edit</th></tr></thead>
+        <tbody>
+          ${stPays.length ? stPays.map(p => `<tr><td>${esc(p.month)}</td><td>${esc(p.status)}</td><td>රු. ${Number(p.paidAmount || 0).toLocaleString()} | Bal: රු. ${Number(p.balance || 0).toLocaleString()}</td><td>${esc(p.paidAt)}</td><td><button class="btn btn-sm btn-outline" onclick="openPayEditModal('${esc(s.id)}', '${esc(p.month)}')">✏️</button></td></tr>`).join('') : '<tr><td colspan="5">ගෙවීම් සටහන් නැත.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+    <h3>🎓 විභාග ප්‍රතිඵල (${stExams.length})</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>වර්ෂය</th><th>විභාගය</th><th>ලකුණු / Division</th><th>සටහන</th></tr></thead>
+        <tbody>
+          ${stExams.length ? stExams.map(ex => `<tr><td>${esc(ex.year)}</td><td>${esc(ex.category)} (${esc(ex.levelTerm)})</td><td>${ex.category === 'Visharad' ? `Th: ${esc(ex.theory)}, Pr: ${esc(ex.practical)} — <strong>${esc(ex.division)}</strong>` : `මුළු ලකුණු: <strong>${esc(ex.totalMarks)}</strong>`}</td><td>${esc(ex.note || '-')}</td></tr>`).join('') : '<tr><td colspan="4">විභාග ලකුණු සටහන් නැත.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  `;
+  document.getElementById('profileModal').classList.add('open');
+  setTimeout(() => {
+    const qrBox = document.getElementById('profileQrContainer');
+    qrBox.innerHTML = '';
+    new QRCode(qrBox, { text: s.id, width: 145, height: 145 });
+  }, 40);
+}
+function saveProfileEdit(studentId) {
+  const s = state.students.find(st => st.id === studentId);
+  if (!s) return;
+  s.shortName = document.getElementById('edShortName').value.trim();
+  s.fullName = document.getElementById('edFullName').value.trim();
+  s.primaryClass = document.getElementById('edPrimaryClass').value;
+  s.secondaryClass = document.getElementById('edSecondaryClass').value;
+  s.mainInstrument = document.getElementById('edMainInst').value.trim();
+  s.otherInstrument = document.getElementById('edOtherInst').value.trim();
+  s.orchestraJoin = document.getElementById('edOrchJoin').value;
+  s.orchestraInstrument = document.getElementById('edOrchInst').value.trim();
+  s.birthday = document.getElementById('edBirthday').value;
+  s.school = document.getElementById('edSchool').value.trim();
+  s.phone = document.getElementById('edPhone').value.trim();
+  s.whatsapp = s.phone;
+  s.parentPhone = document.getElementById('edParentPhone').value.trim();
+  s.address = document.getElementById('edAddress').value.trim();
+  s.specialFacts = document.getElementById('edSpecialFacts').value.trim();
+  s.parentNotes = document.getElementById('edParentNotes').value.trim();
+  saveState(); queueSync('updateStudent', s);
+  showToast('✅ Profile යාවත්කාලීන කරන ලදී!');
+  refreshAllViews();
+}
+function downloadStudentQR(id, shortName) {
+  const container = document.getElementById('profileQrContainer');
+  const canvas = container.querySelector('canvas');
+  const img = container.querySelector('img');
+  const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+  if (!dataUrl) return;
+  const a = document.createElement('a'); a.href = dataUrl; a.download = `${id}_${shortName}_QR.png`; a.click();
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ==================== CLASS LIST & BACKDATED ATTENDANCE ====================
+function renderClassRatingList() {
+  const cls = document.getElementById('ratingClassSelect').value;
+  const dateStr = document.getElementById('ratingDate').value || getTodayStr();
+  const list = getActiveStudents().filter(s => s.primaryClass === cls || s.secondaryClass === cls || (cls === 'Orchestra Practice' && s.orchestraJoin === 'ඔව්'));
+  const emojis = { A: '😊', B: '🙂', C: '😐', S: '😕', W: '😞' };
+  const tbody = document.getElementById('classRatingTableBody');
+  if (!list.length) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:18px;">මෙම පන්තියේ දරුවන් නොමැත.</td></tr>'; return; }
+  tbody.innerHTML = list.map(s => {
+    const att = state.attendance.find(a => a.studentId === s.id && a.date === dateStr && a.className === cls);
+    return `
+      <tr>
+        <td><strong>${esc(s.shortName)}</strong><br><small style="color:var(--text-muted);">${esc(s.fullName)}</small></td>
+        <td>
+          ${att
+            ? `<span class="badge badge-paid">In: ${esc(att.inTime)} ${att.outTime ? '| Out: ' + esc(att.outTime) : ''}</span>
+               ${!att.outTime ? `<button class="btn btn-sm btn-outline" onclick="markListOut('${esc(att.id)}')">Out</button>` : ''}`
+            : `<button class="btn btn-sm btn-success" onclick="markListIn('${esc(s.id)}', '${esc(cls)}', '${esc(dateStr)}')">+ In</button>`}
+        </td>
+        <td><div class="rating-group">${['A','B','C','S','W'].map(g => `<button class="rate-btn ${att && att.rating === g ? 'active-' + g : ''}" onclick="rateFromList('${esc(s.id)}', '${esc(cls)}', '${esc(dateStr)}', '${g}')">${emojis[g]} ${g}</button>`).join('')}</div></td>
+        <td>
+          <div style="display:flex;gap:5px;">
+            ${att ? `<button class="btn btn-sm btn-outline" onclick="openEditAttModal('${esc(att.id)}')">✏️</button>` : ''}
+            <button class="btn btn-sm btn-outline" onclick="openProfile('${esc(s.id)}')">👤</button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+function markListIn(studentId, cls, dateStr) {
+  const s = state.students.find(st => st.id === studentId);
+  if (!s) return;
+  const rec = {
+    id: 'ATT-' + Date.now(), studentId: s.id, shortName: s.shortName, className: cls,
+    date: dateStr, inTime: getNowTimeStr(), outTime: '', extraDay: Boolean(state.classExtraFlags[dateStr + '_' + cls]),
+    punctuality: 'On-Time', rating: ''
+  };
+  state.attendance.push(rec); saveState(); queueSync('logAttendance', rec);
+  renderClassRatingList(); renderDashboard();
+}
+function markListOut(attId) {
+  const rec = state.attendance.find(a => a.id === attId);
+  if (rec) { rec.outTime = getNowTimeStr(); saveState(); queueSync('logAttendance', rec); renderClassRatingList(); renderDashboard(); }
+}
+function rateFromList(studentId, cls, dateStr, grade) {
+  let rec = state.attendance.find(a => a.studentId === studentId && a.date === dateStr && a.className === cls);
+  if (!rec) {
+    const s = state.students.find(st => st.id === studentId);
+    rec = { id: 'ATT-' + Date.now(), studentId: s.id, shortName: s.shortName, className: cls, date: dateStr, inTime: getNowTimeStr(), outTime: '', extraDay: false, punctuality: 'On-Time', rating: grade };
+    state.attendance.push(rec);
+  } else { rec.rating = grade; }
+  saveState(); queueSync('logAttendance', rec);
+  showToast(`🎯 ${rec.shortName}: "${grade}" ලෙස Save විය`);
+  renderClassRatingList(); renderDashboard();
+}
+function openBackdatedAttModal() {
+  populateClassDropdowns();
+  document.getElementById('attModalTitle').textContent = '📅 Backdated / Manual පැමිණීමක් එක් කරන්න';
+  document.getElementById('attEditId').value = '';
+  document.getElementById('attEditDate').value = document.getElementById('ratingDate').value || getTodayStr();
+  document.getElementById('attEditIn').value = getNowTimeStr();
+  document.getElementById('attEditOut').value = '';
+  document.getElementById('attEditRating').value = '';
+  document.getElementById('attEditExtra').checked = false;
+  document.getElementById('attDeleteBtn').style.display = 'none';
+  document.getElementById('attEditModal').classList.add('open');
+}
+function openEditAttModal(attId) {
+  const rec = state.attendance.find(a => a.id === attId);
+  if (!rec) return;
+  populateClassDropdowns();
+  document.getElementById('attModalTitle').textContent = '✏️ පැමිණීම් සටහන Edit කරන්න';
+  document.getElementById('attEditId').value = rec.id;
+  document.getElementById('attEditStudent').value = rec.studentId;
+  document.getElementById('attEditClass').value = rec.className;
+  document.getElementById('attEditDate').value = rec.date;
+  document.getElementById('attEditIn').value = rec.inTime;
+  document.getElementById('attEditOut').value = rec.outTime || '';
+  document.getElementById('attEditRating').value = rec.rating || '';
+  document.getElementById('attEditExtra').checked = Boolean(rec.extraDay);
+  document.getElementById('attDeleteBtn').style.display = 'inline-flex';
+  document.getElementById('attEditModal').classList.add('open');
+}
+function handleSaveAttModal(e) {
+  e.preventDefault();
+  const id = document.getElementById('attEditId').value;
+  const studentId = document.getElementById('attEditStudent').value;
+  const s = state.students.find(st => st.id === studentId);
+  if (!s) return;
+  const data = {
+    studentId: s.id, shortName: s.shortName,
+    className: document.getElementById('attEditClass').value,
+    date: document.getElementById('attEditDate').value,
+    inTime: document.getElementById('attEditIn').value,
+    outTime: document.getElementById('attEditOut').value,
+    rating: document.getElementById('attEditRating').value,
+    extraDay: document.getElementById('attEditExtra').checked,
+    punctuality: 'Manual / Backdated'
+  };
+  if (id) {
+    const idx = state.attendance.findIndex(a => a.id === id);
+    if (idx >= 0) { state.attendance[idx] = { ...state.attendance[idx], ...data }; queueSync('logAttendance', state.attendance[idx]); }
+    showToast('✅ පැමිණීම් සටහන යාවත්කාලීන විය!');
+  } else {
+    const rec = { id: 'ATT-' + Date.now(), ...data };
+    state.attendance.push(rec); queueSync('logAttendance', rec);
+    showToast('✅ Backdated පැමිණීම එක් කරන ලදී!');
+  }
+  saveState(); closeModal('attEditModal'); refreshAllViews();
+}
+function deleteAttendanceFromModal() {
+  const id = document.getElementById('attEditId').value;
+  if (!id || !confirm('මෙම පැමිණීම් සටහන ස්ථිරවම මකන්නද?')) return;
+  state.attendance = state.attendance.filter(a => a.id !== id);
+  saveState(); closeModal('attEditModal');
+  showToast('🗑️ පැමිණීම් සටහන මකන ලදී.'); refreshAllViews();
+}
+
+// ==================== PAYMENTS, EDIT & WHATSAPP DEFAULTERS ====================
+function renderPaymentsTable() {
+  const month = document.getElementById('payMonthSelect').value || getCurrentMonthStr();
+  const fClass = document.getElementById('payClassFilter').value;
+  const fStatus = document.getElementById('payStatusFilter').value;
+
+  const list = getActiveStudents().filter(s => {
+    const matchCls = !fClass || s.primaryClass === fClass || s.secondaryClass === fClass;
+    const pay = state.payments.find(p => p.studentId === s.id && p.month === month);
+    const st = pay ? pay.status : 'Unpaid';
+    const matchSt = !fStatus || (fStatus === 'Defaulters' ? (st === 'Unpaid' || st === 'Partial') : st === fStatus);
+    return matchCls && matchSt;
+  });
+
+  const bar = document.getElementById('defaultersSummaryBar');
+  if (fStatus === 'Defaulters') {
+    let totalDue = 0;
+    list.forEach(s => {
+      const fee = calculateStudentMonthlyFee(s);
+      const pay = state.payments.find(p => p.studentId === s.id && p.month === month);
+      totalDue += pay ? Math.max(0, Number(pay.balance ?? (fee - Number(pay.paidAmount || 0)))) : fee;
+    });
+    bar.style.display = 'block';
+    bar.innerHTML = `⚠️ <strong>${esc(month)}</strong> මාසයේ හිඟ ගෙවීම් ඇති දරුවන්: <strong>${list.length}</strong> | මුළු හිඟ මුදල: <strong>රු. ${totalDue.toLocaleString()}/=</strong>`;
+  } else {
+    bar.style.display = 'none';
+  }
+
+  document.getElementById('paymentsTableBody').innerHTML = list.map(s => {
+    const expectedFee = calculateStudentMonthlyFee(s);
+    const pay = state.payments.find(p => p.studentId === s.id && p.month === month);
+    const st = pay ? pay.status : 'Unpaid';
+    const bal = pay ? Math.max(0, Number(pay.balance ?? (expectedFee - Number(pay.paidAmount || 0)))) : expectedFee;
+    return `
+      <tr>
+        <td><strong>${esc(s.shortName)}</strong><br><small style="color:var(--text-muted);">${esc(s.id)}</small></td>
+        <td>${esc(s.primaryClass)}</td>
+        <td><strong>රු. ${expectedFee.toLocaleString()}/=</strong></td>
+        <td>
+          <span class="badge ${st === 'Paid' ? 'badge-paid' : st === 'Partial' ? 'badge-partial' : 'badge-unpaid'}">${esc(st)}</span>
+          ${pay ? `<br><small>ගෙවූ: රු. ${Number(pay.paidAmount || 0).toLocaleString()} | Bal: <strong>රු. ${bal.toLocaleString()}</strong></small>` : `<br><small style="color:var(--danger);">හිඟ: රු. ${expectedFee.toLocaleString()}</small>`}
+        </td>
+        <td>${pay ? esc(pay.paidAt) : '-'}</td>
+        <td>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-success" onclick="quickPay('${esc(s.id)}', 'Paid', '${esc(month)}')">Paid</button>
+            <button class="btn btn-sm btn-outline" onclick="openPayEditModal('${esc(s.id)}', '${esc(month)}')">✏️</button>
+            ${st !== 'Paid' ? `<button class="btn btn-sm btn-wa" onclick="sendWhatsAppReminder('${esc(s.id)}', '${esc(month)}', ${bal})" title="WhatsApp මතක් කිරීම">💬 WA</button>` : ''}
+            ${st !== 'Unpaid' ? `<button class="btn btn-sm btn-danger" onclick="undoPay('${esc(s.id)}', '${esc(month)}')">↩️</button>` : ''}
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+function quickPay(studentId, status, customMonth) {
+  const s = state.students.find(st => st.id === studentId);
+  if (!s) return;
+  const month = customMonth || document.getElementById('payMonthSelect').value || getCurrentMonthStr();
+  const expectedFee = calculateStudentMonthlyFee(s);
+  state.payments = state.payments.filter(p => !(p.studentId === studentId && p.month === month));
+  const rec = {
+    id: 'PAY-' + Date.now(), studentId: s.id, shortName: s.shortName, month,
+    status, expectedFee, paidAmount: expectedFee, balance: 0, remark: '',
+    paidAt: `${getTodayStr()} ${getNowTimeStr()}`
+  };
+  state.payments.push(rec); saveState(); queueSync('logPayment', rec);
+  showToast(`💳 ${s.shortName} (${month}) — Paid (රු. ${expectedFee.toLocaleString()})`);
+  refreshAllViews();
+}
+function openPayEditModal(studentId, month) {
+  const s = state.students.find(st => st.id === studentId);
+  if (!s) return;
+  const expectedFee = calculateStudentMonthlyFee(s);
+  const pay = state.payments.find(p => p.studentId === studentId && p.month === month);
+  document.getElementById('payEditStudentId').value = studentId;
+  document.getElementById('payEditMonth').value = month;
+  document.getElementById('payEditHeaderInfo').innerHTML = `<strong>${esc(s.shortName)}</strong> (${esc(month)}) — නියම ගාස්තුව: <strong>රු. ${expectedFee.toLocaleString()}/=</strong>`;
+  document.getElementById('payEditStatus').value = pay ? pay.status : 'Partial';
+  document.getElementById('payEditAmount').value = pay ? Number(pay.paidAmount || 0) : Math.round(expectedFee / 2);
+  document.getElementById('payEditDate').value = pay ? pay.paidAt : `${getTodayStr()} ${getNowTimeStr()}`;
+  document.getElementById('payEditRemark').value = pay ? (pay.remark || '') : '';
+  document.getElementById('payEditModal').classList.add('open');
+}
+function onPayEditStatusChange() {
+  const s = state.students.find(st => st.id === document.getElementById('payEditStudentId').value);
+  if (!s) return;
+  if (document.getElementById('payEditStatus').value === 'Paid') {
+    document.getElementById('payEditAmount').value = calculateStudentMonthlyFee(s);
+  }
+}
+function handleSavePayModal(e) {
+  e.preventDefault();
+  const studentId = document.getElementById('payEditStudentId').value;
+  const month = document.getElementById('payEditMonth').value;
+  const s = state.students.find(st => st.id === studentId);
+  if (!s) return;
+  const expectedFee = calculateStudentMonthlyFee(s);
+  const paidAmount = Math.max(0, Number(document.getElementById('payEditAmount').value) || 0);
+  const balance = Math.max(0, expectedFee - paidAmount);
+  const status = balance === 0 ? 'Paid' : 'Partial';
+  state.payments = state.payments.filter(p => !(p.studentId === studentId && p.month === month));
+  const rec = {
+    id: 'PAY-' + Date.now(), studentId: s.id, shortName: s.shortName, month,
+    status, expectedFee, paidAmount, balance,
+    remark: document.getElementById('payEditRemark').value.trim(),
+    paidAt: document.getElementById('payEditDate').value.trim() || `${getTodayStr()} ${getNowTimeStr()}`
+  };
+  state.payments.push(rec); saveState(); queueSync('logPayment', rec);
+  closeModal('payEditModal');
+  showToast(`💾 ${s.shortName} ගෙවීම යාවත්කාලීන විය!`);
+  refreshAllViews();
+}
+function undoPay(studentId, month) {
+  if (!confirm('මෙම ගෙවීම ඉවත් කර (Unpaid ලෙස) නිවැරදි කරන්නද?')) return;
+  state.payments = state.payments.filter(p => !(p.studentId === studentId && p.month === month));
+  saveState(); showToast('↩️ ගෙවීම් සටහන ඉවත් කරන ලදී.'); refreshAllViews();
+}
+function sendWhatsAppReminder(studentId, month, balance) {
+  const s = state.students.find(st => st.id === studentId);
+  if (!s) return;
+  const msg = `ආයුබෝවන් දෙමාපියනි,\nSihina Music Academy හි ${s.shortName} දරුවාගේ ${month} මාසයේ පන්ති ගාස්තු හිඟ මුදල රු. ${Number(balance).toLocaleString()}/= කි.\nකරුණාකර ඉදිරි පන්ති දිනයේදී එය පියවන මෙන් කාරුණිකව දන්වමු. ස්තූතියි!\n- Sihina Music Academy`;
+  const phone = sanitizeWaPhone(s.whatsapp || s.parentPhone || s.phone);
+  if (phone) {
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  } else {
+    navigator.clipboard?.writeText(msg).catch(() => {});
+    showToast('📋 දුරකථන අංකයක් නොමැත. පණිවිඩය Copy කළා!');
+  }
+}
+
+// ==================== QR PRINT SHEET ====================
+function openQrPrintModal() {
+  populateClassDropdowns();
+  renderQrPrintSheet();
+  document.getElementById('qrPrintModal').classList.add('open');
+}
+function renderQrPrintSheet() {
+  const cls = document.getElementById('qrPrintClassSelect').value;
+  const list = getActiveStudents().filter(s => !cls || s.primaryClass === cls || s.secondaryClass === cls || (cls === 'Orchestra Practice' && s.orchestraJoin === 'ඔව්'));
+  const area = document.getElementById('qrPrintSheetArea');
+  if (!list.length) { area.innerHTML = '<p style="color:var(--text-muted);">මෙම පන්තියේ දරුවන් නොමැත.</p>'; return; }
+  area.innerHTML = `<div class="qr-print-grid">` + list.map((s, idx) => `
+    <div class="qr-print-card">
+      <div style="font-size:0.7rem;color:var(--text-muted);font-weight:700;">Sihina Music Academy</div>
+      <div class="qr-mini" id="qrPrintItem_${idx}"></div>
+      <div style="font-weight:700;font-size:0.9rem;">${esc(s.shortName)}</div>
+      <div style="font-size:0.72rem;color:var(--text-muted);">${esc(s.id)} • ${esc(s.primaryClass)}</div>
+    </div>`).join('') + `</div>`;
+  setTimeout(() => {
+    list.forEach((s, idx) => {
+      const box = document.getElementById(`qrPrintItem_${idx}`);
+      if (box) { box.innerHTML = ''; new QRCode(box, { text: s.id, width: 105, height: 105 }); }
+    });
+  }, 40);
+}
+
+// ==================== EXAMS & REPORTS ====================
+function toggleExamFields() {
+  const cat = document.getElementById('examCategory').value;
+  document.getElementById('visharadFields').style.display = cat === 'Visharad' ? 'grid' : 'none';
+  document.getElementById('syllabusFields').style.display = cat === 'Syllabus' ? 'block' : 'none';
+}
+function handleAddExam(e) {
+  e.preventDefault();
+  const s = state.students.find(st => st.id === document.getElementById('examStudentSelect').value);
+  if (!s) return;
+  const cat = document.getElementById('examCategory').value;
+  const rec = {
+    id: 'EX-' + Date.now(), studentId: s.id, shortName: s.shortName, category: cat,
+    year: document.getElementById('examYear').value, levelTerm: document.getElementById('examLevelTerm').value.trim(),
+    theory: cat === 'Visharad' ? document.getElementById('examTheory').value : '',
+    practical: cat === 'Visharad' ? document.getElementById('examPractical').value : '',
+    division: cat === 'Visharad' ? document.getElementById('examDivision').value : '',
+    totalMarks: cat === 'Syllabus' ? document.getElementById('examTotalMarks').value : '',
+    note: document.getElementById('examNote').value.trim()
+  };
+  state.exams.push(rec); saveState(); queueSync('logExam', rec);
+  e.target.reset(); document.getElementById('examYear').value = new Date().getFullYear(); toggleExamFields();
+  showToast(`🎓 ${s.shortName} ගේ විභාග ලකුණු සටහන් විය!`); renderExamsTable();
+}
+function renderExamsTable() {
+  const tbody = document.getElementById('examsTableBody');
+  if (!state.exams.length) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">තවම විභාග ලකුණු ඇතුළත් කර නැත.</td></tr>'; return; }
+  tbody.innerHTML = state.exams.slice().reverse().map(ex => `
+    <tr>
+      <td><strong>${esc(ex.shortName)}</strong><br><small>${esc(ex.year)}</small></td>
+      <td>${esc(ex.category)}<br><small style="color:var(--text-muted);">${esc(ex.levelTerm)}</small></td>
+      <td>${ex.category === 'Visharad' ? `Th: ${esc(ex.theory)} | Pr: ${esc(ex.practical)}<br><span class="badge badge-info">${esc(ex.division)}</span>` : `මුළු ලකුණු: <strong>${esc(ex.totalMarks)}</strong>`}</td>
+      <td><button class="btn btn-sm btn-outline" onclick="openProfile('${esc(ex.studentId)}')">Profile</button></td>
+    </tr>`).join('');
+}
+function renderReports() {
+  const period = document.getElementById('reportPeriod').value;
+  const fClass = document.getElementById('reportClassFilter').value;
+  const today = new Date(getTodayStr());
+  const curMonth = getCurrentMonthStr();
+  const filteredAtt = state.attendance.filter(a => {
+    if (fClass && a.className !== fClass) return false;
+    const diff = (today - new Date(a.date)) / (1000 * 60 * 60 * 24);
+    if (period === 'week') return diff <= 7;
+    if (period === 'month') return a.date.startsWith(curMonth);
+    return a.date.startsWith(String(today.getFullYear()));
+  });
+  const monthRev = state.payments.filter(p => p.month === curMonth).reduce((sum, p) => sum + Number(p.paidAmount ?? 0), 0);
+  document.getElementById('reportMetrics').innerHTML = `
+    <div class="stat-card"><div class="stat-label">මුළු පැමිණීම්</div><div class="stat-val">${filteredAtt.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Extra Class Days</div><div class="stat-val">${filteredAtt.filter(a => a.extraDay).length}</div></div>
+    <div class="stat-card"><div class="stat-label">'A' සාමාර්ථ</div><div class="stat-val">${filteredAtt.filter(a => a.rating === 'A').length}</div></div>
+    <div class="stat-card"><div class="stat-label">මෙම මාසයේ ආදායම</div><div class="stat-val">රු. ${monthRev.toLocaleString()}</div></div>`;
+  const active = getActiveStudents();
+  document.getElementById('classSummaryTableBody').innerHTML = state.classes.map(c => {
+    const clsStudents = active.filter(s => s.primaryClass === c.name || s.secondaryClass === c.name || (c.name === 'Orchestra Practice' && s.orchestraJoin === 'ඔව්'));
+    const clsAtt = filteredAtt.filter(a => a.className === c.name);
+    const clsPaid = clsStudents.filter(s => state.payments.some(p => p.studentId === s.id && p.month === curMonth && p.status === 'Paid')).length;
+    return `<tr><td><strong>${esc(c.name)}</strong></td><td>${clsStudents.length}</td><td>${clsAtt.length}</td><td>${clsAtt.filter(a => a.extraDay).length}</td><td>${clsPaid} / ${clsStudents.length}</td></tr>`;
+  }).join('');
+}
+
+// ==================== CSV + FULL JSON BACKUP / RESTORE ====================
+function exportCSV(type) {
+  let rows = [];
+  if (type === 'students') {
+    rows.push(['ID','FullName','ShortName','Birthday','Gender','PrimaryClass','SecondaryClass','MainInstrument','Orchestra','MonthlyFee','Phone','WhatsApp','ParentPhone','Address']);
+    state.students.forEach(s => rows.push([s.id, s.fullName, s.shortName, s.birthday, s.gender, s.primaryClass, s.secondaryClass, s.mainInstrument, s.orchestraJoin, calculateStudentMonthlyFee(s), s.phone, s.whatsapp, s.parentPhone, s.address]));
+  } else if (type === 'payments') {
+    rows.push(['ID','StudentID','ShortName','Month','Status','ExpectedFee','PaidAmount','Balance','Remark','PaidAt']);
+    state.payments.forEach(p => rows.push([p.id, p.studentId, p.shortName, p.month, p.status, p.expectedFee, p.paidAmount, p.balance, p.remark, p.paidAt]));
+  } else {
+    rows.push(['ID','StudentID','ShortName','Class','Date','InTime','OutTime','ExtraDay','Punctuality','Rating']);
+    state.attendance.forEach(a => rows.push([a.id, a.studentId, a.shortName, a.className, a.date, a.inTime, a.outTime, a.extraDay, a.punctuality, a.rating]));
+  }
+  const csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `Sihina_Academy_${type}_${getTodayStr()}.csv`; a.click();
+}
+function exportFullBackupJSON() {
+  state.lastBackupAt = new Date().toISOString();
+  saveState();
+  const payload = JSON.stringify({ app: 'SihinaMusicAcademy', version: '6.0', exportedAt: state.lastBackupAt, data: state }, null, 2);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+  a.download = `Sihina_Academy_FullBackup_${getTodayStr()}.json`;
+  a.click();
+  showToast('💾 සම්පූර්ණ JSON Backup ෆයිල් එක Download විය!');
+  renderSettings();
+}
+function importFullBackupJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      const incoming = parsed.data || parsed;
+      if (!incoming || !Array.isArray(incoming.students)) {
+        showToast('❌ වලංගු Backup ෆයිල් එකක් නොවේ.'); return;
+      }
+      if (!confirm(`මෙම Backup ෆයිල් එකේ දරුවන් ${incoming.students.length}ක්, පැමිණීම් ${(incoming.attendance||[]).length}ක් සහ ගෙවීම් ${(incoming.payments||[]).length}ක් ඇත.\n\nවර්තමාන දත්ත Restore / Replace කරන්නද?`)) return;
+      state = { ...state, ...incoming, settings: { ...state.settings, ...(incoming.settings || {}) } };
+      saveState(); refreshAllViews();
+      showToast('✅ Backup එක සාර්ථකව Restore කරන ලදී!');
+    } catch (err) {
+      showToast('❌ Backup ෆයිල් එක කියවීමේ දෝෂයකි.');
+    } finally {
+      event.target.value = '';
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ==================== SETTINGS & SYNC (WITH ERROR HANDLING) ====================
+function renderSettings() {
+  document.getElementById('gasUrlInput').value = state.settings.gasUrl || '';
+  document.getElementById('googleFormIdInput').value = state.settings.googleFormId || '';
+  document.getElementById('googleFormUrlInput').value = state.settings.googleFormUrl || '';
+  document.getElementById('orchFeeInput').value = state.settings.orchestraFee ?? 1000;
+  document.getElementById('secondClassFeeInput').value = state.settings.secondClassFee ?? 500;
+  document.getElementById('gasCodeBox').value = GAS_SCRIPT_TEMPLATE;
+  document.getElementById('backupMetaText').textContent = state.lastBackupAt ? `අවසන් Backup දිනය: ${state.lastBackupAt.replace('T', ' ').slice(0, 16)}` : 'තවම Full JSON Backup එකක් ලබාගෙන නැත.';
+
+  document.getElementById('scheduleEditorList').innerHTML = state.classes.map((c, idx) => {
+    const isClosed = c.active === false;
+    return `
+      <div class="class-row-item" style="${isClosed ? 'opacity:0.7;' : ''}">
+        <div class="class-row-top">
+          <div><strong style="font-size:0.88rem;">${esc(c.name)}</strong> ${isClosed ? '<span class="badge badge-gray">Closed</span>' : '<span class="badge badge-paid">Active</span>'}</div>
+          <button class="btn btn-sm ${isClosed ? 'btn-success' : 'btn-outline'}" onclick="toggleClassActive(${idx})">${isClosed ? '♻️ Reopen' : '🔒 Close'}</button>
+        </div>
+        <div class="class-row-inputs">
+          <div class="form-group" style="flex:1;min-width:100px;"><label>දවස</label><input type="text" id="clsDay_${idx}" value="${esc(c.day)}" style="padding:6px 8px;font-size:0.8rem;"></div>
+          <div class="form-group" style="width:100px;"><label>වේලාව</label><input type="time" id="clsTime_${idx}" value="${esc(c.time)}" style="padding:6px 8px;font-size:0.8rem;"></div>
+          <div class="form-group" style="width:110px;"><label>ගාස්තුව</label><input type="number" id="clsFee_${idx}" value="${Number(c.baseFee ?? 2500)}" style="padding:6px 8px;font-size:0.8rem;"></div>
+        </div>
+      </div>`;
+  }).join('');
+
+  const qDetail = document.getElementById('syncQueueDetail');
+  qDetail.innerHTML = state.syncQueue.length
+    ? `⏳ Pending Items: <strong>${state.syncQueue.length}</strong>` + (lastSyncError ? `<br><span style="color:var(--danger);">අවසන් දෝෂය: ${esc(lastSyncError)}</span>` : '')
+    : '✅ සියලු දත්ත Sync වී ඇත (Queue හිස්).';
+}
+function addNewClass() {
+  const name = document.getElementById('newClassName').value.trim();
+  const day = document.getElementById('newClassDay').value;
+  const time = document.getElementById('newClassTime').value;
+  const baseFee = Number(document.getElementById('newClassFee').value) || 2500;
+  if (!name) { showToast('⚠️ කරුණාකර පන්තියේ නම ඇතුළත් කරන්න.'); return; }
+  if (state.classes.some(c => c.name.toLowerCase() === name.toLowerCase())) { showToast('⚠️ මෙම නමින් පන්තියක් දැනටමත් ඇත.'); return; }
+  const newCls = { id: 'CLS-' + Date.now(), name, day, time, baseFee, active: true };
+  state.classes.push(newCls); saveState();
+  queueSync('addClassToForm', newCls, { formId: state.settings.googleFormId || '', className: name, classObj: newCls });
+  document.getElementById('newClassName').value = '';
+  showToast(`✅ "${name}" පන්තිය එකතු විය!`); refreshAllViews();
+}
+function toggleClassActive(idx) {
+  const c = state.classes[idx]; if (!c) return;
+  const nextActive = c.active === false;
+  if (!confirm(nextActive ? `"${c.name}" Reopen කරන්නද?` : `"${c.name}" Close කරන්නද?`)) return;
+  c.active = nextActive; saveState(); refreshAllViews();
+}
+function saveSettings() {
+  state.settings.gasUrl = document.getElementById('gasUrlInput').value.trim();
+  state.settings.googleFormId = document.getElementById('googleFormIdInput').value.trim();
+  state.settings.googleFormUrl = document.getElementById('googleFormUrlInput').value.trim();
+  state.settings.orchestraFee = Number(document.getElementById('orchFeeInput').value) || 0;
+  state.settings.secondClassFee = Number(document.getElementById('secondClassFeeInput').value) || 0;
+  saveState(); showToast('💾 සැකසුම් සුරකින ලදී!'); refreshAllViews();
+}
+function saveSchedules() {
+  state.classes.forEach((c, idx) => {
+    const dEl = document.getElementById(`clsDay_${idx}`);
+    const tEl = document.getElementById(`clsTime_${idx}`);
+    const fEl = document.getElementById(`clsFee_${idx}`);
+    if (dEl) c.day = dEl.value;
+    if (tEl) c.time = tEl.value;
+    if (fEl) c.baseFee = Number(fEl.value) || 2500;
+  });
+  saveState(); showToast('🕒 පන්ති කාලසටහන Save විය!'); refreshAllViews();
+}
+function clearSyncQueue() {
+  if (!state.syncQueue.length) return;
+  if (!confirm('Pending Sync Queue එක හිස් කරන්නද? (Local දත්ත මැකෙන්නේ නැත)')) return;
+  state.syncQueue = []; lastSyncError = ''; saveState(); renderSettings(); showToast('🧹 Sync Queue හිස් කරන ලදී.');
+}
+function copyGasCode() {
+  const box = document.getElementById('gasCodeBox'); box.select();
+  navigator.clipboard?.writeText(box.value).catch(() => document.execCommand('copy'));
+  showToast('📋 Google Apps Script කේතය Copy විය!');
+}
+
+async function syncNow(silent = false) {
+  updateOfflineBadge();
+  const url = state.settings.gasUrl;
+  if (!url) { if (!silent) showToast('⚙️ පළමුව Google Web App URL එක ඇතුළත් කරන්න.'); return; }
+  if (!navigator.onLine) { if (!silent) showToast('📴 ඔබ දැන් Offline.'); return; }
+
+  lastSyncError = '';
+  let sentCount = 0;
+  try {
+    while (state.syncQueue.length > 0) {
+      const item = state.syncQueue[0];
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: item.action, student: item.payload, record: item.payload,
+          formId: item.formId || state.settings.googleFormId || '',
+          className: item.className || '', classObj: item.classObj || item.payload
+        })
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const json = await resp.json().catch(() => ({ status: 'saved' }));
+      if (json.status === 'error') throw new Error(json.message || 'Apps Script Error');
+      state.syncQueue.shift();
+      sentCount++;
+      saveState();
+    }
+
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data && Array.isArray(data.students)) {
+      data.students.forEach(remote => {
+        // UPDATED: Auto-add classes from Google Sheet into state.classes
+        const remoteClasses = [remote.primaryClass, remote.secondaryClass]
+          .map(c => String(c || '').trim())
+          .filter(Boolean);
+
+        remoteClasses.forEach(clsName => {
+          const exists = state.classes.some(c => c.name.toLowerCase() === clsName.toLowerCase());
+          if (!exists) {
+            state.classes.push({
+              id: 'CLS-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+              name: clsName,
+              day: 'Flexible',
+              time: '09:00',
+              baseFee: 2500,
+              active: true
+            });
+          }
+        });
+
+        // Merge student data without overwriting existing timestamp
+        const idx = state.students.findIndex(s => s.id === remote.id || (s.fullName === remote.fullName && s.birthday === remote.birthday));
+        if (idx >= 0) {
+          const oldTs = state.students[idx].timestamp;
+          state.students[idx] = { ...state.students[idx], ...remote, timestamp: oldTs || remote.timestamp };
+        } else {
+          state.students.push(remote);
+        }
+      });
+      saveState(); refreshAllViews();
+    }
+    if (!silent) showToast(`☁️ සාර්ථකව Sync විය! (යැවූ: ${sentCount})`);
+  } catch (err) {
+    lastSyncError = err.message || String(err);
+    if (state.syncQueue.length > 0) {
+      state.syncQueue[0].retries = (state.syncQueue[0].retries || 0) + 1;
+      state.syncQueue[0].lastError = lastSyncError;
+      saveState();
+    }
+    updateOfflineBadge();
+    if (!silent) showToast('⚠️ Sync දෝෂයකි: ' + lastSyncError);
+  }
+}
+
+function updateOfflineBadge() {
+  const online = navigator.onLine;
+  const dot = document.getElementById('netDot');
+  const txt = document.getElementById('syncText');
+  if (lastSyncError && online) { dot.className = 'dot error'; txt.textContent = 'Sync Err'; }
+  else { dot.className = online ? 'dot' : 'dot offline'; txt.textContent = online ? 'Online' : 'Offline'; }
+  const banner = document.getElementById('offlineQueueBanner');
+  if (state.syncQueue.length > 0) {
+    banner.style.display = 'block';
+    document.getElementById('pendingCount').textContent = state.syncQueue.length;
+    document.getElementById('syncErrorText').textContent = lastSyncError ? `අවසන් දෝෂය: ${lastSyncError}` : '';
+  } else {
+    banner.style.display = 'none';
+  }
+}
+window.addEventListener('online', () => { updateOfflineBadge(); syncNow(true); });
+window.addEventListener('offline', updateOfflineBadge);
+
+// ==================== GOOGLE FORM TAB ====================
+function toEmbedFormUrl(url) {
+  if (!url) return '';
+  let clean = url.trim();
+  return clean.includes('embedded=true') ? clean : (clean + (clean.includes('?') ? '&' : '?') + 'embedded=true');
+}
+function renderFormTab() {
+  const url = state.settings.googleFormUrl || '';
+  const tabInput = document.getElementById('formTabUrlInput');
+  if (tabInput && document.activeElement !== tabInput) tabInput.value = url;
+  const iframe = document.getElementById('googleFormIframe');
+  const notice = document.getElementById('noFormUrlNotice');
+  if (!iframe || !notice) return;
+  if (url) { iframe.src = toEmbedFormUrl(url); iframe.style.display = 'block'; notice.style.display = 'none'; }
+  else { iframe.src = ''; iframe.style.display = 'none'; notice.style.display = 'block'; }
+}
+function updateFormEmbedFromTab() { state.settings.googleFormUrl = document.getElementById('formTabUrlInput').value.trim(); renderFormTab(); }
+function saveFormUrlFromTab() { state.settings.googleFormUrl = document.getElementById('formTabUrlInput').value.trim(); saveState(); renderFormTab(); showToast('💾 Google Form Link එක Save විය!'); }
+function copyFormLink() {
+  const val = (document.getElementById('formTabUrlInput').value || state.settings.googleFormUrl || '').trim();
+  if (!val) { showToast('⚠️ පළමුව Google Form Link එක ඇතුළත් කරන්න.'); return; }
+  navigator.clipboard?.writeText(val).catch(() => {}); showToast('📋 Link Copy විය!');
+}
+function openGoogleFormNewTab() {
+  const val = (document.getElementById('formTabUrlInput').value || state.settings.googleFormUrl || '').trim();
+  if (!val) { showToast('⚠️ පළමුව Google Form Link එක ඇතුළත් කරන්න.'); return; }
+  window.open(val, '_blank', 'noopener,noreferrer');
+}
+
+// ==================== INIT ====================
+function refreshAllViews() {
+  populateClassDropdowns();
+  renderBirthdays();
+  renderDashboard();
+  renderStudentsTable();
+  renderClassRatingList();
+  renderPaymentsTable();
+  renderExamsTable();
+  renderReports();
+  renderSettings();
+  renderFormTab();
+  updateOfflineBadge();
+}
+
+loadState();
+document.getElementById('ratingDate').value = getTodayStr();
+document.getElementById('payMonthSelect').value = getCurrentMonthStr();
+refreshAllViews();
+</script>
+</body>
+</html>
