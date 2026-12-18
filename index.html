@@ -820,8 +820,9 @@
               <option value="">සියලුම පන්ති</option>
             </select>
           </div>
-          <div class="form-group" style="justify-content:flex-end;">
-            <button class="btn btn-outline" onclick="exportCSV('attendance')">⬇️ පැමිණීම් වාර්තාව CSV</button>
+          <div class="form-group" style="justify-content:flex-end;gap:6px;flex-direction:row;align-items:flex-end;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="exportClassReportCSV()">📊 පන්තියේ Report CSV</button>
+            <button class="btn btn-outline btn-sm" onclick="exportCSV('attendance')">⬇️ සියලු පැමිණීම් CSV</button>
           </div>
         </div>
 
@@ -837,6 +838,7 @@
                 <th>පැමිණීම් ගණන</th>
                 <th>Extra Days</th>
                 <th>මෙම මාසයේ ගෙවූ අය</th>
+                <th>Report</th>
               </tr>
             </thead>
             <tbody id="classSummaryTableBody"></tbody>
@@ -1176,6 +1178,34 @@ function sanitizeWaPhone(raw) {
   if (digits.startsWith('0') && digits.length === 10) digits = '94' + digits.slice(1);
   return digits;
 }
+
+// ==================== CLASS FILTERING HELPERS ====================
+function normalizeClassName(val) {
+  return String(val || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function studentBelongsToClass(student, selectedClass) {
+  const target = normalizeClassName(selectedClass);
+  if (!target) return true;
+
+  const p = normalizeClassName(student.primaryClass);
+  const sec = normalizeClassName(student.secondaryClass);
+  const combined = normalizeClassName(student.schoolGrade);
+
+  if (target === normalizeClassName('Orchestra Practice')) {
+    return student.orchestraJoin === 'ඔව්' || p === target || sec === target;
+  }
+
+  return (
+    p === target ||
+    sec === target ||
+    (combined && combined.split(',').some(part => normalizeClassName(part) === target))
+  );
+}
+
 
 // ==================== DEFAULT CLASSES & SCRIPT ====================
 const DEFAULT_CLASSES = [
@@ -1591,7 +1621,13 @@ function processQrScan(scannedCode) {
   const monthlyCount = state.attendance.filter(a => a.studentId === student.id && a.date.startsWith(today.slice(0, 7)) && a.className === selectedSession).length;
   const autoExtra = Boolean(state.classExtraFlags[extraKey]) || monthlyCount >= 4;
 
-  let existing = state.attendance.find(a => a.studentId === student.id && a.date === today && a.className === selectedSession && !a.outTime);
+  let alreadyDone = state.attendance.find(a => a.studentId === student.id && a.date === today && normalizeClassName(a.className) === normalizeClassName(selectedSession) && a.outTime);
+  let existing = state.attendance.find(a => a.studentId === student.id && a.date === today && normalizeClassName(a.className) === normalizeClassName(selectedSession) && !a.outTime);
+  if (alreadyDone && !existing) {
+    showToast(`⚠️ ${student.shortName} අද (${today}) "${selectedSession}" පන්තියට දැනටමත් පැමිණ පිටව ගොස් ඇත!`);
+    renderScanResultCard(student, alreadyDone, `⚠️ දැනටමත් සටහන් වී ඇත (In: ${alreadyDone.inTime} | Out: ${alreadyDone.outTime})`);
+    return;
+  }
   let modeText = '', recordObj = null;
   if (!existing) {
     const clsObj = state.classes.find(c => c.name === selectedSession);
@@ -1724,7 +1760,7 @@ function renderStudentsTable() {
 
   const list = baseList.filter(s => {
     const matchText = !q || (s.shortName||'').toLowerCase().includes(q) || (s.fullName||'').toLowerCase().includes(q) || (s.id||'').toLowerCase().includes(q) || (s.school||'').toLowerCase().includes(q) || (s.phone||'').includes(q);
-    const matchClass = !fClass || s.primaryClass === fClass || s.secondaryClass === fClass || (fClass === 'Orchestra Practice' && s.orchestraJoin === 'ඔව්');
+    const matchClass = !fClass || studentBelongsToClass(s, fClass);
     const matchInst = !fInst || (s.mainInstrument||'').toLowerCase().includes(fInst) || (s.otherInstrument||'').toLowerCase().includes(fInst);
     const matchOrch = !fOrch || s.orchestraJoin === fOrch;
     return matchText && matchClass && matchInst && matchOrch;
@@ -1879,7 +1915,7 @@ function closeModal(id) { document.getElementById(id).classList.remove('open'); 
 function renderClassRatingList() {
   const cls = document.getElementById('ratingClassSelect').value;
   const dateStr = document.getElementById('ratingDate').value || getTodayStr();
-  const list = getActiveStudents().filter(s => s.primaryClass === cls || s.secondaryClass === cls || (cls === 'Orchestra Practice' && s.orchestraJoin === 'ඔව්'));
+  const list = getActiveStudents().filter(s => studentBelongsToClass(s, cls));
   const emojis = { A: '😊', B: '🙂', C: '😐', S: '😕', W: '😞' };
   const tbody = document.getElementById('classRatingTableBody');
   if (!list.length) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:18px;">මෙම පන්තියේ දරුවන් නොමැත.</td></tr>'; return; }
@@ -1907,6 +1943,11 @@ function renderClassRatingList() {
 function markListIn(studentId, cls, dateStr) {
   const s = state.students.find(st => st.id === studentId);
   if (!s) return;
+  const already = state.attendance.find(a => a.studentId === studentId && a.date === dateStr && normalizeClassName(a.className) === normalizeClassName(cls));
+  if (already) {
+    showToast(`⚠️ ${s.shortName} ${dateStr} දින "${cls}" පන්තියට දැනටමත් ලකුණු කර ඇත!`);
+    return;
+  }
   const rec = {
     id: 'ATT-' + Date.now(), studentId: s.id, shortName: s.shortName, className: cls,
     date: dateStr, inTime: getNowTimeStr(), outTime: '', extraDay: Boolean(state.classExtraFlags[dateStr + '_' + cls]),
@@ -1979,9 +2020,14 @@ function handleSaveAttModal(e) {
     if (idx >= 0) { state.attendance[idx] = { ...state.attendance[idx], ...data }; queueSync('logAttendance', state.attendance[idx]); }
     showToast('✅ පැමිණීම් සටහන යාවත්කාලීන විය!');
   } else {
+    const dup = state.attendance.find(a => a.studentId === s.id && a.date === data.date && normalizeClassName(a.className) === normalizeClassName(data.className));
+    if (dup) {
+      showToast(`⚠️ ${s.shortName} ${data.date} දින "${data.className}" පන්තියට දැනටමත් ලකුණු කර ඇත!`);
+      return;
+    }
     const rec = { id: 'ATT-' + Date.now(), ...data };
     state.attendance.push(rec); queueSync('logAttendance', rec);
-    showToast('✅ Backdated පැමිණීම එක් කරන ලදී!');
+    showToast('✅ Manual / Backdated පැමිණීම එක් කරන ලදී!');
   }
   saveState(); closeModal('attEditModal'); refreshAllViews();
 }
@@ -2000,7 +2046,7 @@ function renderPaymentsTable() {
   const fStatus = document.getElementById('payStatusFilter').value;
 
   const list = getActiveStudents().filter(s => {
-    const matchCls = !fClass || s.primaryClass === fClass || s.secondaryClass === fClass;
+    const matchCls = !fClass || studentBelongsToClass(s, fClass);
     const pay = state.payments.find(p => p.studentId === s.id && p.month === month);
     const st = pay ? pay.status : 'Unpaid';
     const matchSt = !fStatus || (fStatus === 'Defaulters' ? (st === 'Unpaid' || st === 'Partial') : st === fStatus);
@@ -2131,7 +2177,7 @@ function openQrPrintModal() {
 }
 function renderQrPrintSheet() {
   const cls = document.getElementById('qrPrintClassSelect').value;
-  const list = getActiveStudents().filter(s => !cls || s.primaryClass === cls || s.secondaryClass === cls || (cls === 'Orchestra Practice' && s.orchestraJoin === 'ඔව්'));
+  const list = getActiveStudents().filter(s => !cls || studentBelongsToClass(s, cls));
   const area = document.getElementById('qrPrintSheetArea');
   if (!list.length) { area.innerHTML = '<p style="color:var(--text-muted);">මෙම පන්තියේ දරුවන් නොමැත.</p>'; return; }
   area.innerHTML = `<div class="qr-print-grid">` + list.map((s, idx) => `
@@ -2204,14 +2250,55 @@ function renderReports() {
     <div class="stat-card"><div class="stat-label">මෙම මාසයේ ආදායම</div><div class="stat-val">රු. ${monthRev.toLocaleString()}</div></div>`;
   const active = getActiveStudents();
   document.getElementById('classSummaryTableBody').innerHTML = state.classes.map(c => {
-    const clsStudents = active.filter(s => s.primaryClass === c.name || s.secondaryClass === c.name || (c.name === 'Orchestra Practice' && s.orchestraJoin === 'ඔව්'));
+    const clsStudents = active.filter(s => studentBelongsToClass(s, c.name));
     const clsAtt = filteredAtt.filter(a => a.className === c.name);
     const clsPaid = clsStudents.filter(s => state.payments.some(p => p.studentId === s.id && p.month === curMonth && p.status === 'Paid')).length;
-    return `<tr><td><strong>${esc(c.name)}</strong></td><td>${clsStudents.length}</td><td>${clsAtt.length}</td><td>${clsAtt.filter(a => a.extraDay).length}</td><td>${clsPaid} / ${clsStudents.length}</td></tr>`;
+    return `<tr><td><strong>${esc(c.name)}</strong></td><td>${clsStudents.length}</td><td>${clsAtt.length}</td><td>${clsAtt.filter(a => a.extraDay).length}</td><td>${clsPaid} / ${clsStudents.length}</td><td><button class="btn btn-sm btn-outline" onclick="document.getElementById('reportClassFilter').value='${esc(c.name)}';exportClassReportCSV();">⬇️ CSV</button></td></tr>`;
   }).join('');
 }
 
 // ==================== CSV + FULL JSON BACKUP / RESTORE ====================
+
+function exportClassReportCSV() {
+  const fClass = document.getElementById('reportClassFilter').value;
+  const period = document.getElementById('reportPeriod').value;
+  const today = new Date(getTodayStr());
+  const curMonth = getCurrentMonthStr();
+
+  const classesToExport = fClass ? state.classes.filter(c => normalizeClassName(c.name) === normalizeClassName(fClass)) : state.classes;
+  const active = getActiveStudents();
+  const rows = [['ClassName','StudentID','ShortName','FullName','AttendanceCount','ExtraDays','LatestRating','MonthlyPaymentStatus','PaidAmount','Balance']];
+
+  classesToExport.forEach(c => {
+    const clsStudents = active.filter(s => studentBelongsToClass(s, c.name));
+    clsStudents.forEach(s => {
+      const stAtt = state.attendance.filter(a => {
+        if (a.studentId !== s.id || normalizeClassName(a.className) !== normalizeClassName(c.name)) return false;
+        const diff = (today - new Date(a.date)) / (1000 * 60 * 60 * 24);
+        if (period === 'week') return diff <= 7;
+        if (period === 'month') return a.date.startsWith(curMonth);
+        return a.date.startsWith(String(today.getFullYear()));
+      });
+      const extraCount = stAtt.filter(a => a.extraDay).length;
+      const latestRating = stAtt.slice().sort((a,b) => b.date.localeCompare(a.date)).find(a => a.rating)?.rating || '-';
+      const fee = calculateStudentMonthlyFee(s);
+      const pay = state.payments.find(p => p.studentId === s.id && p.month === curMonth);
+      const pStatus = pay ? pay.status : 'Unpaid';
+      const paidAmt = pay ? Number(pay.paidAmount || 0) : 0;
+      const bal = pay ? Math.max(0, Number(pay.balance ?? (fee - paidAmt))) : fee;
+      rows.push([c.name, s.id, s.shortName, s.fullName, stAtt.length, extraCount, latestRating, pStatus, paidAmt, bal]);
+    });
+  });
+
+  const csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  const clsTag = fClass ? fClass.replace(/[^a-zA-Z0-9]/g, '_') : 'All_Classes';
+  a.download = `Sihina_Class_Report_${clsTag}_${getTodayStr()}.csv`;
+  a.click();
+  showToast('📊 පන්තියෙන් පන්තිය Report CSV Download විය!');
+}
+
 function exportCSV(type) {
   let rows = [];
   if (type === 'students') {
