@@ -1206,6 +1206,30 @@ function studentBelongsToClass(student, selectedClass) {
   );
 }
 
+function normalizeDateStr(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  return s.slice(0, 10);
+}
+
+function normalizeMonthStr(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}$/.test(s)) return s;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s) && s.length === 10) return s.slice(0, 7);
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+  return s.slice(0, 7);
+}
+
+
 
 // ==================== DEFAULT CLASSES & SCRIPT ====================
 const DEFAULT_CLASSES = [
@@ -1920,7 +1944,7 @@ function renderClassRatingList() {
   const tbody = document.getElementById('classRatingTableBody');
   if (!list.length) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:18px;">මෙම පන්තියේ දරුවන් නොමැත.</td></tr>'; return; }
   tbody.innerHTML = list.map(s => {
-    const att = state.attendance.find(a => a.studentId === s.id && a.date === dateStr && a.className === cls);
+    const att = state.attendance.find(a => a.studentId === s.id && normalizeDateStr(a.date) === normalizeDateStr(dateStr) && normalizeClassName(a.className) === normalizeClassName(cls));
     return `
       <tr>
         <td><strong>${esc(s.shortName)}</strong><br><small style="color:var(--text-muted);">${esc(s.fullName)}</small></td>
@@ -2084,7 +2108,7 @@ function renderPaymentsTable() {
         <td>${pay ? esc(pay.paidAt) : '-'}</td>
         <td>
           <div style="display:flex;gap:4px;flex-wrap:wrap;">
-            <button class="btn btn-sm btn-success" onclick="quickPay('${esc(s.id)}', 'Paid', '${esc(month)}')">Paid</button>
+            ${st === 'Paid' ? `<span class="badge badge-paid" style="padding:6px 10px;">✅ ගෙවා ඇත</span>` : `<button class="btn btn-sm btn-success" onclick="quickPay('${esc(s.id)}', 'Paid', '${esc(month)}')">Paid</button>`}
             <button class="btn btn-sm btn-outline" onclick="openPayEditModal('${esc(s.id)}', '${esc(month)}')">✏️</button>
             ${st !== 'Paid' ? `<button class="btn btn-sm btn-wa" onclick="sendWhatsAppReminder('${esc(s.id)}', '${esc(month)}', ${bal})" title="WhatsApp මතක් කිරීම">💬 WA</button>` : ''}
             ${st !== 'Unpaid' ? `<button class="btn btn-sm btn-danger" onclick="undoPay('${esc(s.id)}', '${esc(month)}')">↩️</button>` : ''}
@@ -2096,7 +2120,12 @@ function renderPaymentsTable() {
 function quickPay(studentId, status, customMonth) {
   const s = state.students.find(st => st.id === studentId);
   if (!s) return;
-  const month = customMonth || document.getElementById('payMonthSelect').value || getCurrentMonthStr();
+  const month = normalizeMonthStr(customMonth || document.getElementById('payMonthSelect').value || getCurrentMonthStr());
+  const existingPay = state.payments.find(p => p.studentId === studentId && normalizeMonthStr(p.month) === month && p.status === 'Paid');
+  if (existingPay && status === 'Paid') {
+    showToast(`⚠️ ${s.shortName} (${month}) දැනටමත් Paid ලෙස සටහන් වී ඇත!`);
+    return;
+  }
   const expectedFee = calculateStudentMonthlyFee(s);
   state.payments = state.payments.filter(p => !(p.studentId === studentId && p.month === month));
   const rec = {
@@ -2502,8 +2531,70 @@ async function syncNow(silent = false) {
         return Array.from(map.values());
       };
 
-      state.attendance = mergeById(state.attendance, data.attendance);
-      state.payments   = mergeById(state.payments, data.payments);
+      const mergeAttendance = (localArr, remoteArr) => {
+        const makeKey = (a) => `${a.studentId}__${normalizeDateStr(a.date)}__${normalizeClassName(a.className)}`;
+        const map = new Map();
+        (localArr || []).forEach(a => {
+          if (!a || !a.studentId) return;
+          const norm = { ...a, date: normalizeDateStr(a.date) };
+          map.set(makeKey(norm), norm);
+        });
+        if (Array.isArray(remoteArr)) {
+          remoteArr.forEach(ra => {
+            if (!ra || !ra.studentId) return;
+            const norm = { ...ra, date: normalizeDateStr(ra.date) };
+            const k = makeKey(norm);
+            if (!map.has(k)) {
+              map.set(k, norm);
+            } else {
+              const loc = map.get(k);
+              map.set(k, {
+                ...loc,
+                ...norm,
+                date: norm.date || loc.date,
+                inTime: loc.inTime || norm.inTime,
+                outTime: loc.outTime || norm.outTime,
+                rating: loc.rating || norm.rating
+              });
+            }
+          });
+        }
+        return Array.from(map.values());
+      };
+
+      const mergePayments = (localArr, remoteArr) => {
+        const makeKey = (p) => `${p.studentId}__${normalizeMonthStr(p.month)}`;
+        const map = new Map();
+        (localArr || []).forEach(p => {
+          if (!p || !p.studentId) return;
+          const norm = { ...p, month: normalizeMonthStr(p.month) };
+          map.set(makeKey(norm), norm);
+        });
+        if (Array.isArray(remoteArr)) {
+          remoteArr.forEach(rp => {
+            if (!rp || !rp.studentId) return;
+            const norm = { ...rp, month: normalizeMonthStr(rp.month) };
+            const k = makeKey(norm);
+            if (!map.has(k)) {
+              map.set(k, norm);
+            } else {
+              const loc = map.get(k);
+              const rank = { 'Paid': 3, 'Partial': 2, 'Unpaid': 1 };
+              const rRank = rank[norm.status] || 0;
+              const lRank = rank[loc.status] || 0;
+              if (rRank > lRank) {
+                map.set(k, { ...loc, ...norm, month: norm.month || loc.month });
+              } else {
+                map.set(k, { ...norm, ...loc, month: loc.month || norm.month });
+              }
+            }
+          });
+        }
+        return Array.from(map.values());
+      };
+
+      state.attendance = mergeAttendance(state.attendance, data.attendance);
+      state.payments   = mergePayments(state.payments, data.payments);
       state.exams      = mergeById(state.exams, data.exams);
 
       saveState();
