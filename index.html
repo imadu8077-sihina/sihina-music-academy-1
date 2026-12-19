@@ -164,6 +164,15 @@
   .mini-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
   .mini-tab { border: 1px solid var(--border); background: #fff; color: var(--text); padding: 6px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
   .mini-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .arrears-alert {
+    background: #fffbeb; border: 1px solid #f59e0b; color: #92400e;
+    border-radius: 12px; padding: 11px 14px; margin-bottom: 12px; font-size: 0.84rem;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .arrears-badge {
+    display: inline-block; background: #fef3c7; color: #b45309; border: 1px solid #fcd34d;
+    padding: 2px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; margin-left: 5px;
+  }
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
     background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px;
@@ -330,6 +339,7 @@
         </div>
       </div>
 
+      <div id="feeArrearsBanner" style="display:none;"></div>
       <div class="summary-bar">
         <span class="sum-pill">Total: <span id="feeTotal">0</span></span>
         <span class="sum-pill sum-ok">Paid: <span id="feePaid">0</span></span>
@@ -475,6 +485,21 @@
       <button class="mini-tab" id="ptab-fees" onclick="switchProfileTab('fees')">💳 Fees</button>
     </div>
     <div id="pBody"></div>
+  </div>
+</div>
+
+
+<div class="modal-backdrop" id="arrearsModal">
+  <div class="modal-card">
+    <div class="card-hdr">
+      <h2 id="arrTitle">⚠️ කලින් මාසවල හිඟ ගාස්තු</h2>
+      <button class="btn btn-sm btn-outline" onclick="closeArrearsModal()">✕</button>
+    </div>
+    <div id="arrBody" style="margin-bottom:14px;"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+      <button class="btn btn-sm btn-outline" onclick="closeArrearsModal()">පසුව බලමු</button>
+      <button class="btn btn-sm btn-ok" id="arrProceedBtn">✅ මේ මාසේ Fee ගෙවන්න (Continue)</button>
+    </div>
   </div>
 </div>
 
@@ -1015,6 +1040,84 @@ function upsertFee(sid, patch) {
   renderFeesTab();
   autoPush({ action: 'saveSingleFee', record: next });
 }
+
+let pendingPayContext = null;
+
+function getPreviousUnpaidFees(sid, currentMonth, clsName = '') {
+  const curM = String(currentMonth || curMonth());
+  const byMonth = new Map();
+
+  state.fees
+    .filter(f => {
+      if (String(f.studentId) !== String(sid)) return false;
+      if (!f.month || String(f.month) >= curM) return false;
+      if (clsName && f.className && norm(f.className) !== norm(clsName)) return false;
+      return String(f.status || 'UNPAID').toUpperCase() !== 'PAID';
+    })
+    .forEach(f => {
+      const k = `${f.month}__${norm(f.className || clsName)}`;
+      byMonth.set(k, {
+        month: f.month,
+        className: f.className || clsName,
+        amount: Number(f.amount) || getClassFee(f.className || clsName),
+        note: f.note || ''
+      });
+    });
+
+  return Array.from(byMonth.values()).sort((a, b) => String(a.month).localeCompare(String(b.month)));
+}
+
+function closeArrearsModal() {
+  pendingPayContext = null;
+  document.getElementById('arrearsModal')?.classList.remove('show');
+}
+
+function showArrearsWarningModal(student, unpaidList, onProceed) {
+  pendingPayContext = onProceed;
+  const totalDue = unpaidList.reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+  document.getElementById('arrTitle').textContent = `⚠️ ${student.shortName} (${student.id}) — කලින් මාසවල හිඟ`;
+  document.getElementById('arrBody').innerHTML = `
+    <div class="notice n-warn" style="margin-bottom:10px;">
+      මෙම දරුවාට කලින් මාසවල ගෙවා නැති ගාස්තු (<strong>රු. ${totalDue.toLocaleString()}</strong>) පවතී:
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>මාසය</th><th>පන්තිය</th><th>හිඟ මුදල</th></tr></thead>
+        <tbody>
+          ${unpaidList.map(u => `
+            <tr>
+              <td><strong>${esc(u.month)}</strong></td>
+              <td>${esc(u.className || '-')}</td>
+              <td><span class="badge b-bad">රු. ${(Number(u.amount) || 0).toLocaleString()}</span></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+  const btn = document.getElementById('arrProceedBtn');
+  btn.onclick = () => {
+    const fn = pendingPayContext;
+    closeArrearsModal();
+    if (typeof fn === 'function') fn();
+  };
+  document.getElementById('arrearsModal').classList.add('show');
+}
+
+function payNowWithArrearsCheck(sid) {
+  const cls = state.selectedClass;
+  const month = document.getElementById('feeMonth').value || curMonth();
+  const s = state.students.find(x => x.id === sid);
+  if (!s) return;
+  const unpaidPrev = getPreviousUnpaidFees(sid, month, cls);
+  const proceed = () => markPaidNow(sid);
+  if (unpaidPrev.length) {
+    showArrearsWarningModal(s, unpaidPrev, proceed);
+  } else {
+    proceed();
+  }
+}
+
 function markPaidNow(sid) {
   const amt = Number(document.getElementById('amt_' + sid)?.value) || getClassFee(state.selectedClass);
   const note = document.getElementById('note_' + sid)?.value.trim() || '';
@@ -1047,22 +1150,48 @@ function renderFeesTab() {
     return true;
   });
 
+  let studentsWithPrevArrears = 0;
+  let totalPrevArrearsAmt = 0;
+
   document.getElementById('feeBody').innerHTML = list.map(s => {
     const f = getFeeEntry(month, cls, s.id);
     const isPaid = f?.status === 'PAID';
     const amt = Number(f?.amount ?? getClassFee(cls)) || 0;
+    const prevUnpaid = getPreviousUnpaidFees(s.id, month, cls);
+    const prevSum = prevUnpaid.reduce((acc, x) => acc + (Number(x.amount) || 0), 0);
+    if (prevUnpaid.length) {
+      studentsWithPrevArrears++;
+      totalPrevArrearsAmt += prevSum;
+    }
+    const prevBadge = prevUnpaid.length
+      ? `<span class="arrears-badge" title="${esc(prevUnpaid.map(u => `${u.month}: රු.${u.amount}`).join(', '))}">⚠️ ${prevUnpaid.length} මාස හිඟ</span>`
+      : '';
     return `
       <tr class="${isPaid ? 'row-paid' : 'row-due'}">
         <td><span class="badge b-gray">${esc(s.id)}</span></td>
-        <td><strong>${esc(s.shortName)}</strong></td>
+        <td><strong>${esc(s.shortName)}</strong>${prevBadge}</td>
         <td><input id="amt_${esc(s.id)}" type="number" value="${amt}" min="0" style="width:92px;" onchange="upsertFee('${esc(s.id)}',{amount:Number(this.value)||0})"></td>
         <td>${isPaid ? '<span class="badge b-ok">Paid</span>' : '<span class="badge b-bad">Unpaid</span>'}</td>
         <td>${isPaid ? esc(`${f.paidDate || ''} ${f.paidTime || ''}`.trim()) : '-'}</td>
-        <td>${isPaid ? `<button class="btn btn-sm btn-outline" onclick="markUnpaid('${esc(s.id)}')">↩️ Unpaid</button>` : `<button class="btn btn-sm btn-ok" onclick="markPaidNow('${esc(s.id)}')">💳 Pay Now</button>`}</td>
+        <td>${isPaid ? `<button class="btn btn-sm btn-outline" onclick="markUnpaid('${esc(s.id)}')">↩️ Unpaid</button>` : `<button class="btn btn-sm btn-ok" onclick="payNowWithArrearsCheck('${esc(s.id)}')">💳 Pay Now</button>`}</td>
         <td><input id="note_${esc(s.id)}" value="${esc(f?.note || '')}" placeholder="හිඟ / Note" style="width:165px;" onchange="upsertFee('${esc(s.id)}',{note:this.value.trim()})"></td>
       </tr>
     `;
   }).join('') || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">${cls ? 'දරුවන් නැත.' : 'පන්තියක් තෝරන්න.'}</td></tr>`;
+
+  const banner = document.getElementById('feeArrearsBanner');
+  if (banner) {
+    if (cls && studentsWithPrevArrears > 0) {
+      banner.style.display = 'block';
+      banner.innerHTML = `<div class="arrears-alert">
+        <div>⚠️ <strong>${month}</strong> ට පෙර මාසවල හිඟ ඇති දරුවන්: <strong>${studentsWithPrevArrears}</strong> දෙනෙක් (එකතුව: <strong>රු. ${totalPrevArrearsAmt.toLocaleString()}</strong>)</div>
+        <small>Pay Now එබූ විට අදාළ දරුවාගේ හිඟ මාස popup එකෙන් පෙන්වයි.</small>
+      </div>`;
+    } else {
+      banner.style.display = 'none';
+      banner.innerHTML = '';
+    }
+  }
 
   document.getElementById('feeTotal').textContent = allList.length;
   document.getElementById('feePaid').textContent = paidCnt;
