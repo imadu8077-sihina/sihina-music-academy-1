@@ -173,6 +173,43 @@
     display: inline-block; background: #fef3c7; color: #b45309; border: 1px solid #fcd34d;
     padding: 2px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; margin-left: 5px;
   }
+  .rev-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .rev-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; }
+  .rev-box small { display: block; color: var(--muted); font-size: 0.72rem; font-weight: 700; margin-bottom: 3px; }
+  .rev-box strong { font-size: 1.02rem; color: var(--primary); }
+  .fee-rule-bar { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 10px 13px; margin-bottom: 12px; font-size: 0.8rem; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .bal-pill { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; margin-left: 4px; }
+  .alloc-box { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; border-radius: 10px; padding: 10px 12px; font-size: 0.82rem; margin-bottom: 12px; }
+  .receipt-pre { background: #0f172a; color: #f8fafc; padding: 12px; border-radius: 10px; font-family: monospace; font-size: 0.78rem; white-space: pre-wrap; margin-bottom: 12px; }
+  .bday-strip {
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
+    border-radius: 12px; padding: 9px 13px; margin-bottom: 12px; font-size: 0.82rem;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .face-btns { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .face-btn {
+    border: 1px solid var(--border); background: #fff; border-radius: 8px;
+    padding: 3px 7px; font-size: 0.78rem; cursor: pointer; font-weight: 600;
+  }
+  .face-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .aw-pill { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: #f1f5f9; color: #0f172a; margin-left: 4px; }
+  .archived-row { opacity: 0.65; background: #f8fafc; }
+  .day-strip { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .day-pill {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    padding: 5px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+  }
+  .day-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .cls-touch-row { cursor: pointer; transition: background 0.15s; }
+  .cls-touch-row:hover { background: var(--accent-soft); }
+  .cls-touch-row.selected-row { background: #eff6ff; box-shadow: inset 3px 0 0 var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    header, .nav-tabs, .toast, .modal-backdrop:not(#statementModal) { display: none !important; }
+    #statementModal { position: static !important; background: none !important; display: block !important; padding: 0 !important; }
+    #statementModal .modal-card { max-width: 100% !important; max-height: none !important; box-shadow: none !important; border: none !important; }
+    .no-print { display: none !important; }
+  }
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
     background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px;
@@ -199,6 +236,7 @@
     <button class="nav-tab active" data-tab="classes" onclick="switchTab('classes')">🏫 Classes & Students</button>
     <button class="nav-tab" data-tab="register" onclick="switchTab('register')">📋 Register</button>
     <button class="nav-tab" data-tab="fees" onclick="switchTab('fees')">💳 Fees</button>
+    <button class="nav-tab" data-tab="progress" onclick="switchTab('progress')">⭐ Progress</button>
     <button class="nav-tab" data-tab="settings" onclick="switchTab('settings')">⚙️ Settings & Script</button>
   </nav>
 
@@ -213,6 +251,7 @@
         </div>
       </div>
       <div id="chips_classes" class="class-pills"></div>
+      <div id="dayFilterStrip" class="day-strip"></div>
       <div id="selectedClassInfo" class="notice n-info" style="display:none;"></div>
       <div class="tbl-wrap" style="margin-top:10px;">
         <table>
@@ -223,7 +262,7 @@
               <th>දවස</th>
               <th>වේලාව</th>
               <th>ගාස්තුව (රු.)</th>
-              <th>Edit</th>
+              <th>Quick</th>
             </tr>
           </thead>
           <tbody id="clsManageBody"></tbody>
@@ -232,9 +271,20 @@
     </div>
 
     <div class="card">
+      <div id="birthdayNotifBar" class="bday-strip" style="display:none;"></div>
       <div class="card-hdr">
         <h2>👨‍🎓 දරුවන්ගේ ලැයිස්තුව (<span id="stuCount">0</span>)</h2>
-        <input id="searchStuAll" placeholder="🔍 නම, ID, Phone..." oninput="renderStudentsTab()" style="max-width:240px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-sm btn-outline" onclick="openStatementModal('CLASS')">📄 Class Statement</button>
+          <button class="btn btn-sm btn-ok" onclick="openFormModal()">➕ Add Student (Form)</button>
+          <select id="stuArchiveFilter" onchange="renderStudentsTab()" style="padding:6px 9px;font-size:0.78rem;">
+            <option value="ACTIVE">Active Students</option>
+            <option value="ARCHIVED">Archive / Inactive (3M Absent)</option>
+            <option value="ALL">All</option>
+          </select>
+          <button class="btn btn-sm btn-outline" onclick="runAutoArchiveCheck()">🗄️ Check 3M Archive</button>
+          <input id="searchStuAll" placeholder="🔍 නම, ID, Phone..." oninput="renderStudentsTab()" style="max-width:220px;">
+        </div>
       </div>
       <div class="tbl-wrap">
         <table>
@@ -246,6 +296,7 @@
               <th>Instrument</th>
               <th>Phone / WhatsApp</th>
               <th>Orchestra</th>
+              <th>Profile</th>
             </tr>
           </thead>
           <tbody id="stuBody"></tbody>
@@ -332,11 +383,26 @@
           <select id="filterPay" onchange="renderFeesTab()" style="padding:6px 9px;font-size:0.78rem;">
             <option value="">සියල්ල</option>
             <option value="UNPAID">Unpaid / හිඟ</option>
+            <option value="DEFAULTER">Defaulters (හිඟ ඇති අය)</option>
+            <option value="PARTIAL">Partial / Balance</option>
             <option value="PAID">Paid</option>
           </select>
           <input id="searchFeeStu" placeholder="🔍 නම / ID..." oninput="renderFeesTab()" style="width:150px;padding:6px 9px;font-size:0.78rem;">
+          <button class="btn btn-sm btn-primary" onclick="openMultiMonthModal()">🗓️ Multi-Month Pay</button>
           <button class="btn btn-sm btn-ok" onclick="syncFees()">☁️ Save Fees</button>
         </div>
+      </div>
+
+      <div class="rev-grid">
+        <div class="rev-box"><small>Expected Total (අපේක්ෂිත)</small><strong id="revExpected">රු. 0</strong></div>
+        <div class="rev-box"><small>Collected (එකතු වූ)</small><strong id="revCollected" style="color:var(--ok);">රු. 0</strong></div>
+        <div class="rev-box"><small>Pending Balance (ඉතිරි හිඟ)</small><strong id="revPending" style="color:var(--bad);">රු. 0</strong></div>
+        <div class="rev-box"><small>Defaulters Count</small><strong id="revDefaulters" style="color:var(--warn);">0</strong></div>
+      </div>
+
+      <div class="fee-rule-bar">
+        <div id="feeRuleText">Auto Fee Formula: Base (2500) + Orchestra (+1000) + Extra Class (+500)</div>
+        <button class="btn btn-sm btn-outline" onclick="applyCalculatedFeesForClass()">🧮 Auto-Calc Class Fees</button>
       </div>
 
       <div id="feeArrearsBanner" style="display:none;"></div>
@@ -354,14 +420,49 @@
             <tr>
               <th>ID</th>
               <th>දරුවා</th>
-              <th>Amount (රු.)</th>
+              <th>Expected / Paid</th>
               <th>Status</th>
               <th>Paid Date & Time</th>
-              <th>Pay Action</th>
+              <th>Pay / Edit / Delete</th>
               <th>හිඟ / Note</th>
             </tr>
           </thead>
           <tbody id="feeBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- TAB 5: PROGRESS (3-FACES & A-W) -->
+  <section class="tab-panel" id="panel-progress">
+    <div class="card">
+      <div class="card-hdr">
+        <h2>⭐ දෛනික ප්‍රගතිය (මුහුණු 3)</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input type="date" id="progDate" onchange="renderProgressTab()">
+          <input type="month" id="progMonth" onchange="renderProgressTab()">
+          <select id="clsSelect_progress" onchange="selectClass(this.value)" style="min-width:200px;"></select>
+        </div>
+      </div>
+      <div id="chips_progress" class="class-pills"></div>
+      <div class="summary-bar">
+        <span class="sum-pill sum-ok">😊 Good: <span id="progGood">0</span></span>
+        <span class="sum-pill sum-warn">😐 Average: <span id="progMid">0</span></span>
+        <span class="sum-pill sum-bad">😟 Needs Help: <span id="progLow">0</span></span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>දරුවා</th>
+              <th>අද මුහුණ (3-Face)</th>
+              <th>මේ මාසේ Summary</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody id="progBody"></tbody>
         </table>
       </div>
     </div>
@@ -394,12 +495,24 @@
           <input id="formId" placeholder="1FAIpQL... / Form ID from URL">
         </div>
         <div class="fg">
+          <label>Google Form Link (Embed / Add Student)</label>
+          <input id="formUrl" value="https://docs.google.com/forms/d/e/1FAIpQLSfJv23XshtbeaJNMlg38LHEdVErkZsHKHmd-_wbbWPNvObYdA/viewform?usp=header">
+        </div>
+        <div class="fg">
           <label>Student ID Prefix</label>
           <input id="idPrefix" value="SMA" placeholder="SMA">
         </div>
         <div class="fg">
           <label>Default Class Fee (රු.)</label>
           <input type="number" id="defaultFee" value="2500" min="0">
+        </div>
+        <div class="fg">
+          <label>Orchestra Add-on Fee (රු.)</label>
+          <input type="number" id="orchestraFee" value="1000" min="0">
+        </div>
+        <div class="fg">
+          <label>Extra Class Add-on Fee (රු.)</label>
+          <input type="number" id="extraClassFee" value="500" min="0">
         </div>
         <div class="fg">
           <label>Auto-Sync to Google Sheet</label>
@@ -473,6 +586,7 @@
         <small id="pSubtitle" style="color:var(--muted);"></small>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-sm btn-primary" onclick="openStatementModal('STUDENT', activeProfileSid)">📄 Statement</button>
         <button class="btn btn-sm btn-outline" onclick="stepProfile(-1)">◀ Prev</button>
         <button class="btn btn-sm btn-outline" onclick="stepProfile(1)">Next ▶</button>
         <button class="btn btn-sm btn-outline" onclick="closeProfileModal()">✕</button>
@@ -499,6 +613,159 @@
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
       <button class="btn btn-sm btn-outline" onclick="closeArrearsModal()">පසුව බලමු</button>
       <button class="btn btn-sm btn-ok" id="arrProceedBtn">✅ මේ මාසේ Fee ගෙවන්න (Continue)</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-backdrop" id="multiMonthModal">
+  <div class="modal-card">
+    <div class="card-hdr">
+      <h2>🗓️ Multi-Month Fee Payment</h2>
+      <button class="btn btn-sm btn-outline" onclick="closeMultiMonthModal()">✕</button>
+    </div>
+    <div class="grid-2" style="margin-bottom:12px;">
+      <div class="fg">
+        <label>දරුවා (Student)</label>
+        <select id="mmStudent"></select>
+      </div>
+      <div class="fg">
+        <label>ආරම්භක මාසය (Start Month)</label>
+        <input type="month" id="mmStartMonth">
+      </div>
+      <div class="fg">
+        <label>මාස ගණන (Months Count)</label>
+        <select id="mmCount">
+          <option value="2">2 Months</option>
+          <option value="3">3 Months</option>
+          <option value="4">4 Months</option>
+          <option value="6">6 Months</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Note</label>
+        <input id="mmNote" placeholder="උදා: Advance / 3 months paid">
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-sm btn-outline" onclick="closeMultiMonthModal()">Cancel</button>
+      <button class="btn btn-sm btn-ok" onclick="saveMultiMonthPayment()">✅ Save Multi-Month Paid</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="feeEditModal">
+  <div class="modal-card">
+    <div class="card-hdr">
+      <h2 id="feTitle">✏️ Edit Payment / Partial Fee</h2>
+      <button class="btn btn-sm btn-outline" onclick="closeFeeEditModal()">✕</button>
+    </div>
+    <div class="grid-2" style="margin-bottom:12px;">
+      <div class="fg">
+        <label>Expected Fee (රු.)</label>
+        <input type="number" id="feExpected" min="0">
+      </div>
+      <div class="fg">
+        <label>Paid Amount (රු.)</label>
+        <input type="number" id="fePaidAmt" min="0">
+      </div>
+      <div class="fg">
+        <label>Status</label>
+        <select id="feStatus">
+          <option value="UNPAID">UNPAID</option>
+          <option value="PARTIAL">PARTIAL (Half paid)</option>
+          <option value="PAID">PAID</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Note / Remark</label>
+        <input id="feNote" placeholder="Half paid, Next week...">
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;">
+      <button class="btn btn-sm btn-bad" onclick="deleteFeeRecord()">🗑️ Delete Record</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sm btn-outline" onclick="closeFeeEditModal()">Cancel</button>
+        <button class="btn btn-sm btn-primary" onclick="saveFeeEditModal()">💾 Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="receiptModal">
+  <div class="modal-card">
+    <div class="card-hdr">
+      <h2>🧾 Fee Receipt Summary</h2>
+      <button class="btn btn-sm btn-outline" onclick="closeReceiptModal()">✕</button>
+    </div>
+    <div class="receipt-pre" id="receiptText"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-sm btn-outline" onclick="closeReceiptModal()">Close</button>
+      <button class="btn btn-sm btn-ok" onclick="copyReceiptText()">📋 Copy Receipt</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-backdrop" id="formModal">
+  <div class="modal-card wide">
+    <div class="card-hdr">
+      <h2>➕ අලුත් දරුවෙක් ඇතුළත් කරන්න (Google Form)</h2>
+      <div style="display:flex;gap:6px;">
+        <a id="formExternalLink" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline">↗ Open Form</a>
+        <button class="btn btn-sm btn-outline" onclick="closeFormModal()">✕</button>
+      </div>
+    </div>
+    <iframe id="formIframe" src="" style="width:100%;height:62vh;border:1px solid var(--border);border-radius:12px;"></iframe>
+    <div style="margin-top:10px;display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn btn-sm btn-ok" onclick="closeFormModal(); loadFromSheet(false);">🔄 Form Fill කළා — Sync Now</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="profileEditModal">
+  <div class="modal-card wide">
+    <div class="card-hdr">
+      <h2>✏️ Edit Student Profile</h2>
+      <button class="btn btn-sm btn-outline" onclick="closeProfileEditModal()">✕</button>
+    </div>
+    <div class="grid-2" style="margin-bottom:12px;">
+      <div class="fg"><label>Short Name (කෙටි නම)</label><input id="peShortName"></div>
+      <div class="fg"><label>Full Name (සම්පූර්ණ නම)</label><input id="peFullName"></div>
+      <div class="fg"><label>Classes</label><input id="peClasses"></div>
+      <div class="fg"><label>Main Instrument</label><input id="peInstrument"></div>
+      <div class="fg"><label>WhatsApp</label><input id="peWhatsapp"></div>
+      <div class="fg"><label>Phone</label><input id="pePhone"></div>
+      <div class="fg"><label>Parent Phone</label><input id="peParentPhone"></div>
+      <div class="fg"><label>Orchestra (ඔව් / නැත)</label><input id="peOrchestra"></div>
+      <div class="fg"><label>Address</label><input id="peAddress"></div>
+      <div class="fg"><label>Special Facts</label><input id="peFacts"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn btn-sm btn-outline" onclick="closeProfileEditModal()">Cancel</button>
+      <button class="btn btn-sm btn-ok" onclick="saveProfileEdit()">💾 Save & Sync Database</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-backdrop" id="statementModal">
+  <div class="modal-card wide">
+    <div class="card-hdr no-print">
+      <div>
+        <h2 id="stmtTitle">📄 Full Statement</h2>
+        <small id="stmtMeta" style="color:var(--muted);"></small>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-sm btn-outline" onclick="copyStatementText()">📋 Copy Text</button>
+        <button class="btn btn-sm btn-ok" onclick="window.print()">🖨️ Print / PDF</button>
+        <button class="btn btn-sm btn-outline" onclick="closeStatementModal()">✕</button>
+      </div>
+    </div>
+    <div id="stmtBody"></div>
+    <div class="no-print" style="margin-top:12px;">
+      <label style="font-size:0.75rem;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Plain Text / WhatsApp Preview</label>
+      <textarea id="stmtPlainText" readonly style="width:100%;height:140px;font-family:monospace;font-size:0.76rem;background:#0f172a;color:#f8fafc;"></textarea>
     </div>
   </div>
 </div>
@@ -614,6 +881,11 @@ function readStudents(ss) {
     if (!o.shortName) o.shortName = o.fullName || o['Name (short answer) ( කෙටි නම)'] || ('Student ' + (i + 1));
     if (!o.fullName) o.fullName = o['Name (short answer) (මුලකුරු සමඟ සම්පූර්ණ නම )'] || o.shortName;
     if (!o.classes) o.classes = o['class or grade (checkboxes)'] || o.primaryClass || '';
+    if (!o.orchestraJoin) {
+      o.orchestraJoin = o['සංගීත වාද්‍ය වෘන්ද පුහුණුවීම් සදහා සම්බන්ධ වන/ නොවන බව']
+        || o['සංගීත වාද්‍ය වෘන්ද පුහුණුවීම් සඳහා සම්බන්ධ වන/ නොවන බව']
+        || o.orchestra || '';
+    }
     return o;
   });
 }
@@ -682,6 +954,12 @@ let state = {
   classTab: 'class',
   formId: '',
   defaultFee: 2500,
+  orchestraFee: 1000,
+  extraClassFee: 500,
+  formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSfJv23XshtbeaJNMlg38LHEdVErkZsHKHmd-_wbbWPNvObYdA/viewform?usp=header',
+  archivedIds: [],
+  progress: [],
+  selectedDay: '',
   selectedClass: '',
   classes: [],
   students: [],
@@ -709,6 +987,9 @@ function loadLocal() {
   document.getElementById('gasUrl').value = state.gasUrl || '';
   document.getElementById('classTab').value = state.classTab || 'class';
   document.getElementById('formId').value = state.formId || '';
+  if (document.getElementById('formUrl')) document.getElementById('formUrl').value = state.formUrl || '';
+  if (document.getElementById('progDate') && !document.getElementById('progDate').value) document.getElementById('progDate').value = todayStr();
+  if (document.getElementById('progMonth') && !document.getElementById('progMonth').value) document.getElementById('progMonth').value = curMonth();
   const urlParams = new URLSearchParams(window.location.search);
   const gasParam = urlParams.get('gas');
   const tabParam = urlParams.get('classTab');
@@ -716,7 +997,9 @@ function loadLocal() {
   if (tabParam) state.classTab = tabParam.trim();
   document.getElementById('gasUrl').value = state.gasUrl || '';
   document.getElementById('classTab').value = state.classTab || 'class';
-  document.getElementById('defaultFee').value = state.defaultFee || 2500;
+  document.getElementById('defaultFee').value = state.defaultFee ?? 2500;
+  if (document.getElementById('orchestraFee')) document.getElementById('orchestraFee').value = state.orchestraFee ?? 1000;
+  if (document.getElementById('extraClassFee')) document.getElementById('extraClassFee').value = state.extraClassFee ?? 500;
   if (document.getElementById('autoSync')) document.getElementById('autoSync').value = state.autoSync || 'ON';
   if (!document.getElementById('regDate').value) document.getElementById('regDate').value = todayStr();
   if (!document.getElementById('feeMonth').value) document.getElementById('feeMonth').value = curMonth();
@@ -732,7 +1015,10 @@ function saveCfg() {
   state.gasUrl = document.getElementById('gasUrl').value.trim();
   state.classTab = (document.getElementById('classTab').value || 'class').trim();
   state.formId = document.getElementById('formId').value.trim();
+  state.formUrl = (document.getElementById('formUrl')?.value || '').trim();
   state.defaultFee = Number(document.getElementById('defaultFee').value) || 2500;
+  state.orchestraFee = Number(document.getElementById('orchestraFee')?.value) || 0;
+  state.extraClassFee = Number(document.getElementById('extraClassFee')?.value) || 0;
   state.autoSync = document.getElementById('autoSync')?.value || 'ON';
   saveLocal();
   renderAll();
@@ -812,6 +1098,19 @@ function classStudents(clsName) {
   const t = norm(clsName);
   return state.students.filter(s => norm(studentClassText(s)).includes(t));
 }
+function selectDay(day) {
+  state.selectedDay = day || '';
+  saveLocal();
+  renderClassSelectors();
+}
+function touchClassRow(name) {
+  selectClass(name);
+  toast(`🏫 ${name} තෝරාගත්තා`);
+}
+function goClassToTab(name, tab) {
+  selectClass(name);
+  switchTab(tab);
+}
 function selectClass(name) {
   state.selectedClass = name || '';
   saveLocal();
@@ -820,7 +1119,7 @@ function selectClass(name) {
 
 function renderClassSelectors() {
   const cur = state.selectedClass;
-  ['classes', 'register', 'fees'].forEach(key => {
+  ['classes', 'register', 'fees', 'progress'].forEach(key => {
     const sel = document.getElementById('clsSelect_' + key);
     const chips = document.getElementById('chips_' + key);
     if (!sel || !chips) return;
@@ -837,18 +1136,55 @@ function renderClassSelectors() {
     chips.innerHTML = arr.join('') || '<span style="color:var(--muted);font-size:0.84rem;">පන්ති load කර නැත.</span>';
   });
 
-  document.getElementById('classCount').textContent = state.classes.length;
+  const dayOrder = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  const days = Array.from(new Set(state.classes.map(c => String(c.day || '').trim()).filter(Boolean)));
+  days.sort((a, b) => {
+    const ia = dayOrder.findIndex(d => norm(a).includes(d.toLowerCase()));
+    const ib = dayOrder.findIndex(d => norm(b).includes(d.toLowerCase()));
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b);
+  });
+  const dayStrip = document.getElementById('dayFilterStrip');
+  if (dayStrip) {
+    dayStrip.innerHTML = days.length
+      ? [`<button class="day-pill ${!state.selectedDay ? 'active' : ''}" onclick="selectDay('')">All Days</button>`]
+          .concat(days.map(d => `<button class="day-pill ${norm(state.selectedDay) === norm(d) ? 'active' : ''}" onclick="selectDay('${esc(d)}')">${esc(d)}</button>`))
+          .join('')
+      : '';
+  }
 
-  document.getElementById('clsManageBody').innerHTML = state.classes.map(c => `
-    <tr>
-      <td><span class="badge b-gray">${esc(c.id || '')}</span></td>
-      <td><strong>${esc(c.name)}</strong></td>
-      <td>${esc(c.day || '-')}</td>
-      <td>${esc(c.time || '-')}</td>
-      <td>${c.fee ? 'රු. ' + esc(c.fee) : '-'}</td>
-      <td><button class="btn btn-sm btn-outline" onclick="openClassModal('${esc(c.id || '')}')">✏️ Edit</button></td>
-    </tr>
-  `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">පන්ති නැත.</td></tr>';
+  const filteredClasses = state.classes
+    .filter(c => !state.selectedDay || norm(c.day) === norm(state.selectedDay))
+    .slice()
+    .sort((a, b) => {
+      const ia = dayOrder.findIndex(d => norm(a.day).includes(d.toLowerCase()));
+      const ib = dayOrder.findIndex(d => norm(b.day).includes(d.toLowerCase()));
+      if (ia !== ib) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      return String(a.time || '').localeCompare(String(b.time || ''));
+    });
+
+  document.getElementById('classCount').textContent = filteredClasses.length;
+
+  document.getElementById('clsManageBody').innerHTML = filteredClasses.map(c => {
+    const isSel = norm(cur) === norm(c.name);
+    return `
+      <tr class="cls-touch-row ${isSel ? 'selected-row' : ''}" onclick="touchClassRow('${esc(c.name)}')">
+        <td><span class="badge b-gray">${esc(c.id || '')}</span></td>
+        <td><strong>${esc(c.name)}</strong> ${isSel ? '<span class="badge b-info">Selected</span>' : ''}</td>
+        <td><span class="badge b-gray">${esc(c.day || '-')}</span></td>
+        <td><strong>${esc(c.time || '-')}</strong></td>
+        <td>${c.fee ? 'රු. ' + esc(c.fee) : '-'}</td>
+        <td onclick="event.stopPropagation();">
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-ok" onclick="goClassToTab('${esc(c.name)}','register')">📋</button>
+            <button class="btn btn-sm btn-outline" onclick="openClassModal('${esc(c.id || '')}')">✏️</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">පන්ති නැත.</td></tr>';
 
   const info = document.getElementById('selectedClassInfo');
   const clsObj = state.classes.find(c => norm(c.name) === norm(cur));
@@ -862,22 +1198,262 @@ function renderClassSelectors() {
   } else info.style.display = 'none';
 }
 
-function renderStudentsTab() {
-  const q = norm(document.getElementById('searchStuAll')?.value || '');
-  const list = classStudents(state.selectedClass).filter(s =>
-    !q || [s.id, s.shortName, s.fullName, studentClassText(s), s.whatsapp, s.phone, s.mainInstrument].some(v => norm(v).includes(q))
-  );
-  document.getElementById('stuCount').textContent = list.length;
-  document.getElementById('stuBody').innerHTML = list.map(s => `
+function renderBirthdayNotification() {
+  const bar = document.getElementById('birthdayNotifBar');
+  if (!bar) return;
+  const now = new Date();
+  const mmdd = `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const todayBdays = [];
+  const monthBdays = [];
+  state.students.forEach(s => {
+    const raw = String(s.birthday || s.Birthday || '').trim();
+    const m = raw.match(/(\d{2,4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (!m) return;
+    const bM = m[2].padStart(2, '0');
+    const bD = m[3].padStart(2, '0');
+    if (`${bM}-${bD}` === mmdd) todayBdays.push(s.shortName);
+    else if (bM === mm) monthBdays.push(`${s.shortName} (${bD})`);
+  });
+  if (!todayBdays.length && !monthBdays.length) {
+    bar.style.display = 'none';
+    return;
+  }
+  bar.style.display = 'flex';
+  const parts = [];
+  if (todayBdays.length) parts.push(`🎂 අද උපන්දිනය: <strong>${esc(todayBdays.join(', '))}</strong>`);
+  if (monthBdays.length) parts.push(`🎈 මේ මාසේ: ${esc(monthBdays.slice(0, 5).join(', '))}`);
+  bar.innerHTML = `<div>${parts.join(' • ')}</div><small>Birthday Notification</small>`;
+}
+
+function runAutoArchiveCheck() {
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 90);
+  const cutoffStr = cutoff.toISOString().slice(0, 10);
+  const archivedSet = new Set(state.archivedIds || []);
+  let added = 0;
+  state.students.forEach(s => {
+    const lastAtt = state.register
+      .filter(r => r.studentId === s.id && (r.status === 'P' || r.status === 'L'))
+      .map(r => String(r.date || ''))
+      .sort()
+      .pop();
+    if (lastAtt && lastAtt < cutoffStr && !archivedSet.has(s.id)) {
+      archivedSet.add(s.id);
+      added++;
+    }
+  });
+  state.archivedIds = Array.from(archivedSet);
+  saveLocal();
+  renderStudentsTab();
+  toast(added ? `🗄️ ${added} දරුවන් Archive/Inactive විය` : '✅ මාස 3ක් නොපැමිණි අලුත් අය නැත');
+}
+
+
+function getOrchestraColKey(student) {
+  const keys = Object.keys(student || {});
+  return keys.find(k => k.includes('වාද්‍ය වෘන්ද') || k.toLowerCase().includes('orchestra')) || 'orchestraJoin';
+}
+
+function getOrchestraStatus(student) {
+  const col = getOrchestraColKey(student);
+  const raw = String(student?.[col] ?? student?.orchestraJoin ?? '').trim();
+  const n = norm(raw);
+  if (n.includes('මේ වන විටත්') || n.includes('current') || n === 'yes' || n === 'true' || n === 'ඔව්') {
+    return 'ACTIVE';
+  }
+  if (n.includes('ඉදිරියේදී') || n.includes('future') || n.includes('interested')) {
+    return 'FUTURE';
+  }
+  return 'NO';
+}
+
+function setOrchestraStatus(sid, status) {
+  const s = state.students.find(x => String(x.id) === String(sid));
+  if (!s) return;
+  const label = status === 'ACTIVE'
+    ? 'මේ වන විටත් සම්බන්ධ වෙමි.'
+    : (status === 'FUTURE' ? 'ඉදිරියේදී සම්බන්ධ වීමට අදහස් කරමි.' : 'සම්බන්ධ නොවේ.');
+  const col = getOrchestraColKey(s);
+  s[col] = label;
+  s.orchestraJoin = label;
+  saveLocal();
+  renderAll();
+  autoPush({ action: 'updateStudent', student: s });
+  toast(status === 'ACTIVE' ? `🎼 ${s.shortName} Orchestra list එකට එක් විය` : `↩️ ${s.shortName} Orchestra list එකෙන් ඉවත් විය`);
+}
+
+function addSelectedToOrchestra() {
+  const sel = document.getElementById('orchAddSelect');
+  const sid = sel?.value;
+  if (!sid) return toast('දරුවෙක් තෝරන්න');
+  setOrchestraStatus(sid, 'ACTIVE');
+}
+
+function renderOrchestraCard() {
+  const tbody = document.getElementById('orchBody');
+  const sel = document.getElementById('orchAddSelect');
+  if (!tbody) return;
+
+  const activeMembers = state.students.filter(s => getOrchestraStatus(s) === 'ACTIVE');
+
+  if (sel) {
+    const candidates = state.students.filter(s => getOrchestraStatus(s) !== 'ACTIVE');
+    sel.innerHTML = '<option value="">+ Orchestra එකට එක් කරන්න...</option>' +
+      candidates.map(s => {
+        const st = getOrchestraStatus(s);
+        const tag = st === 'FUTURE' ? ' (ඉදිරියේදී)' : '';
+        return `<option value="${esc(s.id)}">${esc(s.id)} — ${esc(s.shortName)}${esc(tag)}</option>`;
+      }).join('');
+  }
+
+  tbody.innerHTML = activeMembers.map(s => `
     <tr>
       <td><span class="badge b-gray">${esc(s.id)}</span></td>
-      <td><strong>${esc(s.shortName)}</strong><br><small style="color:var(--muted)">${esc(s.fullName || '')}</small></td>
-      <td>${esc(studentClassText(s) || '-')}</td>
-      <td>${esc(s.mainInstrument || '-')}</td>
-      <td>${esc(s.whatsapp || s.phone || '-')}</td>
-      <td>${norm(s.orchestraJoin).includes('ඔව්') || norm(s.orchestraJoin).includes('yes') ? '<span class="badge b-ok">ඔව්</span>' : '<span class="badge b-info">නැත</span>'}</td>
+      <td><strong>${esc(s.shortName)}</strong> <small style="color:var(--muted)">${esc(s.fullName || '')}</small></td>
+      <td>${esc(s.orchestraInstrument || s.mainInstrument || '-')}</td>
+      <td><span class="badge b-ok">මේ වන විටත් සම්බන්ධ වෙමි.</span></td>
+      <td>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-outline" onclick="setOrchestraStatus('${esc(s.id)}','FUTURE')">⏳ ඉදිරියේදී</button>
+          <button class="btn btn-sm btn-bad" onclick="setOrchestraStatus('${esc(s.id)}','NO')">✕ Remove</button>
+        </div>
+      </td>
     </tr>
-  `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">දරුවන් නැත.</td></tr>';
+  `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">Orchestra සාමාජිකයින් නැත.</td></tr>';
+}
+
+function renderStudentsTab() {
+  renderBirthdayNotification();
+  const q = norm(document.getElementById('searchStuAll')?.value || '');
+  const archFilter = document.getElementById('stuArchiveFilter')?.value || 'ACTIVE';
+  const archivedSet = new Set(state.archivedIds || []);
+
+  const list = classStudents(state.selectedClass).filter(s => {
+    const isArch = archivedSet.has(s.id);
+    if (archFilter === 'ACTIVE' && isArch) return false;
+    if (archFilter === 'ARCHIVED' && !isArch) return false;
+    return !q || [s.id, s.shortName, s.fullName, studentClassText(s), s.whatsapp, s.phone, s.mainInstrument].some(v => norm(v).includes(q));
+  });
+  document.getElementById('stuCount').textContent = list.length;
+  document.getElementById('stuBody').innerHTML = list.map(s => {
+    const isArch = archivedSet.has(s.id);
+    return `
+      <tr class="${isArch ? 'archived-row' : ''}">
+        <td><span class="badge b-gray">${esc(s.id)}</span></td>
+        <td><strong>${esc(s.shortName)}</strong> ${isArch ? '<span class="badge b-bad">Archived</span>' : ''}<br><small style="color:var(--muted)">${esc(s.fullName || '')}</small></td>
+        <td>${esc(studentClassText(s) || '-')}</td>
+        <td>${esc(s.mainInstrument || '-')}</td>
+        <td>${esc(s.whatsapp || s.phone || '-')}</td>
+        <td>${(getOrchestraStatus(s) === 'ACTIVE' ? '<span class="badge b-ok">සම්බන්ධ වෙමි</span>' : (getOrchestraStatus(s) === 'FUTURE' ? '<span class="badge b-info">ඉදිරියේදී</span>' : '<span class="badge b-gray">සම්බන්ධ නොවේ</span>'))} <button class="btn btn-sm btn-outline" style="padding:2px 6px;font-size:0.7rem;" onclick="setOrchestraStatus('${esc(s.id)}','${getOrchestraStatus(s) === 'ACTIVE' ? 'NO' : 'ACTIVE'}')">⇄</button></td>
+        <td><button class="btn btn-sm btn-outline" onclick="openStudentProfile('${esc(s.id)}')">👤 Profile</button></td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">දරුවන් නැත.</td></tr>';
+}
+
+function openFormModal() {
+  const url = (state.formUrl || '').trim();
+  if (!url) return toast('⚙️ Settings වල Google Form Link දමන්න');
+  document.getElementById('formExternalLink').href = url;
+  document.getElementById('formIframe').src = url;
+  document.getElementById('formModal').classList.add('show');
+}
+function closeFormModal() {
+  document.getElementById('formModal')?.classList.remove('show');
+  document.getElementById('formIframe').src = '';
+}
+
+function openProfileEditModal() {
+  const s = state.students.find(x => x.id === activeProfileSid);
+  if (!s) return;
+  document.getElementById('peShortName').value = s.shortName || '';
+  document.getElementById('peFullName').value = s.fullName || '';
+  document.getElementById('peClasses').value = studentClassText(s);
+  document.getElementById('peInstrument').value = s.mainInstrument || '';
+  document.getElementById('peWhatsapp').value = s.whatsapp || '';
+  document.getElementById('pePhone').value = s.phone || '';
+  document.getElementById('peParentPhone').value = s.parentPhone || '';
+  document.getElementById('peOrchestra').value = s[getOrchestraColKey(s)] || s.orchestraJoin || '';
+  document.getElementById('peAddress').value = s.address || '';
+  document.getElementById('peFacts').value = s.specialFacts || '';
+  document.getElementById('profileEditModal').classList.add('show');
+}
+function closeProfileEditModal() { document.getElementById('profileEditModal')?.classList.remove('show'); }
+function saveProfileEdit() {
+  const s = state.students.find(x => x.id === activeProfileSid);
+  if (!s) return;
+  s.shortName = document.getElementById('peShortName').value.trim() || s.shortName;
+  s.fullName = document.getElementById('peFullName').value.trim() || s.fullName;
+  s.classes = document.getElementById('peClasses').value.trim();
+  s.mainInstrument = document.getElementById('peInstrument').value.trim();
+  s.whatsapp = document.getElementById('peWhatsapp').value.trim();
+  s.phone = document.getElementById('pePhone').value.trim();
+  s.parentPhone = document.getElementById('peParentPhone').value.trim();
+  const orchVal = document.getElementById('peOrchestra').value.trim();
+  s[getOrchestraColKey(s)] = orchVal;
+  s.orchestraJoin = orchVal;
+  s.address = document.getElementById('peAddress').value.trim();
+  s.specialFacts = document.getElementById('peFacts').value.trim();
+  saveLocal();
+  renderAll();
+  renderProfileModal();
+  closeProfileEditModal();
+  autoPush({ action: 'updateStudent', student: s });
+  toast('💾 Profile update විය');
+}
+
+function setProgressEntry(sid, patch) {
+  const cls = state.selectedClass;
+  const date = document.getElementById('progDate')?.value || todayStr();
+  if (!cls) return toast('මුලින් පන්තියක් තෝරන්න');
+  const k = `${date}__${norm(cls)}__${sid}`;
+  const idx = state.progress.findIndex(p => p.key === k);
+  const prev = idx >= 0 ? state.progress[idx] : { key: k, date, className: cls, studentId: sid, face: 'GOOD', grade: 'A', note: '' };
+  const next = { ...prev, ...patch, updatedAt: new Date().toISOString() };
+  if (idx >= 0) state.progress[idx] = next; else state.progress.push(next);
+  saveLocal();
+  renderProgressTab();
+  autoPush({ action: 'saveProgress', record: next });
+}
+
+function renderProgressTab() {
+  const body = document.getElementById('progBody');
+  if (!body) return;
+  const cls = state.selectedClass;
+  const date = document.getElementById('progDate')?.value || todayStr();
+  const month = normMonthKey(document.getElementById('progMonth')?.value || curMonth());
+  const list = cls ? classStudents(cls) : [];
+  let good = 0, mid = 0, low = 0;
+
+  body.innerHTML = list.map(s => {
+    const todayRec = state.progress.find(p => p.key === `${date}__${norm(cls)}__${s.id}`);
+    const mRecs = state.progress.filter(p => p.studentId === s.id && norm(p.className) === norm(cls) && normMonthKey(p.date) === month);
+    const counts = { GOOD: 0, MID: 0, LOW: 0 };
+    mRecs.forEach(r => { if (counts[r.face] !== undefined) counts[r.face]++; });
+    const face = todayRec?.face || '';
+    if (face === 'GOOD') good++; else if (face === 'MID') mid++; else if (face === 'LOW') low++;
+    const alertBadge = counts.LOW >= 2 ? '<span class="badge b-bad">Focus</span>' : '';
+    return `
+      <tr>
+        <td><span class="badge b-gray">${esc(s.id)}</span></td>
+        <td><strong>${esc(s.shortName)}</strong> ${alertBadge}</td>
+        <td>
+          <div class="face-btns">
+            <button class="face-btn ${face === 'GOOD' ? 'active' : ''}" onclick="setProgressEntry('${esc(s.id)}',{face:'GOOD'})">😊</button>
+            <button class="face-btn ${face === 'MID' ? 'active' : ''}" onclick="setProgressEntry('${esc(s.id)}',{face:'MID'})">😐</button>
+            <button class="face-btn ${face === 'LOW' ? 'active' : ''}" onclick="setProgressEntry('${esc(s.id)}',{face:'LOW'})">😟</button>
+          </div>
+        </td>
+        <td><small>😊 ${counts.GOOD} &nbsp; 😐 ${counts.MID} &nbsp; 😟 ${counts.LOW}</small></td>
+        <td><input value="${esc(todayRec?.note || '')}" placeholder="Note" onchange="setProgressEntry('${esc(s.id)}',{note:this.value.trim()})" style="width:140px;"></td>
+      </tr>
+    `;
+  }).join('') || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">${cls ? 'දරුවන් නැත.' : 'පන්තියක් තෝරන්න.'}</td></tr>`;
+
+  if (document.getElementById('progGood')) document.getElementById('progGood').textContent = good;
+  if (document.getElementById('progMid')) document.getElementById('progMid').textContent = mid;
+  if (document.getElementById('progLow')) document.getElementById('progLow').textContent = low;
 }
 
 function sessionKey(date, cls) { return `${date}__${norm(cls)}`; }
@@ -1041,6 +1617,286 @@ function upsertFee(sid, patch) {
   autoPush({ action: 'saveSingleFee', record: next });
 }
 
+
+function normMonthKey(m) {
+  const s = String(m || '').trim();
+  const match = s.match(/^(\d{4}-\d{2})/);
+  return match ? match[1] : s.slice(0, 7);
+}
+
+function computeStudentExpectedFee(student, clsName) {
+  const c = state.classes.find(x => norm(x.name) === norm(clsName));
+  const base = Number(c?.fee) > 0 ? Number(c.fee) : (Number(state.defaultFee) || 2500);
+  const rawClasses = studentClassText(student);
+  const parts = rawClasses.split(',').map(p => p.trim()).filter(Boolean);
+  const extraCount = Math.max(0, parts.length - 1);
+  const extraAdd = extraCount * (Number(state.extraClassFee) || 0);
+  const hasOrch = getOrchestraStatus(student) === 'ACTIVE';
+  const orchAdd = hasOrch ? (Number(state.orchestraFee) || 0) : 0;
+  return base + extraAdd + orchAdd;
+}
+
+function applyCalculatedFeesForClass() {
+  const cls = state.selectedClass;
+  const month = document.getElementById('feeMonth').value || curMonth();
+  if (!cls) return toast('මුලින් පන්තියක් තෝරන්න');
+  const list = classStudents(cls);
+  list.forEach(s => {
+    const exp = computeStudentExpectedFee(s, cls);
+    const existing = getFeeEntry(month, cls, s.id);
+    const paidAmt = existing?.status === 'PAID' ? Number(existing.paidAmount ?? existing.amount ?? exp) : Number(existing?.paidAmount || 0);
+    upsertFee(s.id, { amount: exp, expectedAmount: exp, paidAmount: paidAmt });
+  });
+  toast(`🧮 ${list.length} දරුවන්ට Auto Fee calculate විය`);
+}
+
+function getPreviousUnpaidFees(sid, currentMonth, clsName = '') {
+  const curM = normMonthKey(currentMonth || curMonth());
+  const byMonth = new Map();
+
+  state.fees
+    .filter(f => {
+      if (String(f.studentId) !== String(sid)) return false;
+      const fm = normMonthKey(f.month);
+      if (!fm || fm >= curM) return false;
+      if (clsName && f.className && norm(f.className) !== norm(clsName)) return false;
+      const st = String(f.status || 'UNPAID').toUpperCase();
+      const exp = Number(f.expectedAmount ?? f.amount ?? getClassFee(f.className || clsName)) || 0;
+      const paid = st === 'PAID' ? Number(f.paidAmount ?? f.amount ?? exp) : Number(f.paidAmount || 0);
+      return st !== 'PAID' || paid < exp;
+    })
+    .forEach(f => {
+      const fm = normMonthKey(f.month);
+      const k = `${fm}__${norm(f.className || clsName)}`;
+      const exp = Number(f.expectedAmount ?? f.amount ?? getClassFee(f.className || clsName)) || 0;
+      const paid = String(f.status || '').toUpperCase() === 'PAID' ? Number(f.paidAmount ?? f.amount ?? exp) : Number(f.paidAmount || 0);
+      const due = Math.max(0, exp - paid);
+      byMonth.set(k, {
+        month: fm,
+        className: f.className || clsName,
+        amount: due || exp,
+        note: f.note || ''
+      });
+    });
+
+  return Array.from(byMonth.values()).sort((a, b) => String(a.month).localeCompare(String(b.month)));
+}
+
+function allocatePaymentToArrearsFirst(sid, cls, currentMonth, currentAmount) {
+  const curM = normMonthKey(currentMonth);
+  const unpaidPrev = getPreviousUnpaidFees(sid, curM, cls);
+  let remaining = Number(currentAmount) || 0;
+  const allocatedMonths = [];
+
+  unpaidPrev.forEach(u => {
+    if (remaining <= 0) return;
+    const payForPrev = Math.min(remaining, Number(u.amount) || 0);
+    if (payForPrev <= 0) return;
+    const k = feeKey(u.month, u.className || cls, sid);
+    const idx = state.fees.findIndex(f => f.key === k);
+    const prevRec = idx >= 0 ? state.fees[idx] : { key: k, month: u.month, className: u.className || cls, studentId: sid, shortName: sid, amount: u.amount, expectedAmount: u.amount, paidAmount: 0, status: 'UNPAID', note: '' };
+    const newPaid = (Number(prevRec.paidAmount) || 0) + payForPrev;
+    const exp = Number(prevRec.expectedAmount ?? prevRec.amount ?? u.amount) || u.amount;
+    const nextRec = {
+      ...prevRec,
+      expectedAmount: exp,
+      paidAmount: newPaid,
+      amount: exp,
+      status: newPaid >= exp ? 'PAID' : 'PARTIAL',
+      paidDate: todayStr(),
+      paidTime: nowTime(),
+      note: prevRec.note ? `${prevRec.note} | Arrears allocated` : 'Arrears allocated',
+      updatedAt: new Date().toISOString()
+    };
+    if (idx >= 0) state.fees[idx] = nextRec; else state.fees.push(nextRec);
+    autoPush({ action: 'saveSingleFee', record: nextRec });
+    remaining -= payForPrev;
+    allocatedMonths.push(`${u.month} (රු.${payForPrev})`);
+  });
+
+  // Apply leftover to current month
+  const s = state.students.find(x => x.id === sid);
+  const curExp = s ? computeStudentExpectedFee(s, cls) : getClassFee(cls);
+  const curKey = feeKey(curM, cls, sid);
+  const curIdx = state.fees.findIndex(f => f.key === curKey);
+  const curPrev = curIdx >= 0 ? state.fees[curIdx] : { key: curKey, month: curM, className: cls, studentId: sid, shortName: s?.shortName || sid, expectedAmount: curExp, paidAmount: 0, amount: curExp, status: 'UNPAID', note: '' };
+  const totalCurPaid = (Number(curPrev.paidAmount) || 0) + Math.max(0, remaining);
+  const curRec = {
+    ...curPrev,
+    expectedAmount: curExp,
+    paidAmount: totalCurPaid,
+    amount: curExp,
+    status: totalCurPaid >= curExp ? 'PAID' : (totalCurPaid > 0 ? 'PARTIAL' : 'UNPAID'),
+    paidDate: totalCurPaid > 0 ? todayStr() : '',
+    paidTime: totalCurPaid > 0 ? nowTime() : '',
+    note: allocatedMonths.length ? `Allocated from ${allocatedMonths.join(', ')}` : (curPrev.note || ''),
+    updatedAt: new Date().toISOString()
+  };
+  if (curIdx >= 0) state.fees[curIdx] = curRec; else state.fees.push(curRec);
+  saveLocal();
+  renderFeesTab();
+  autoPush({ action: 'saveSingleFee', record: curRec });
+  toast(allocatedMonths.length ? `✅ හිඟ මාසවලට allocate විය: ${allocatedMonths.join(', ')}` : `💳 ${sid} Paid`);
+}
+
+function showArrearsWarningModal(student, unpaidList, onProceedCurrent) {
+  pendingPayContext = onProceedCurrent;
+  const totalDue = unpaidList.reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+  const cls = state.selectedClass;
+  const month = normMonthKey(document.getElementById('feeMonth').value || curMonth());
+  const curAmt = Number(document.getElementById('amt_' + student.id)?.value) || computeStudentExpectedFee(student, cls);
+
+  document.getElementById('arrTitle').textContent = `⚠️ ${student.shortName} (${student.id}) — කලින් මාසවල හිඟ`;
+  document.getElementById('arrBody').innerHTML = `
+    <div class="alloc-box">
+      මෙම දරුවාට කලින් මාසවල හිඟ (<strong>රු. ${totalDue.toLocaleString()}</strong>) ඇත. දැන් ලැබෙන <strong>රු. ${curAmt.toLocaleString()}</strong> ගෙවීම කලින් හිඟ මාසවලට යොදවන්න (Allocate) කැමතිද?
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>මාසය</th><th>පන්තිය</th><th>හිඟ මුදල</th></tr></thead>
+        <tbody>
+          ${unpaidList.map(u => `
+            <tr>
+              <td><strong>${esc(u.month)}</strong></td>
+              <td>${esc(u.className || '-')}</td>
+              <td><span class="badge b-bad">රු. ${(Number(u.amount) || 0).toLocaleString()}</span></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+  const footer = document.querySelector('#arrearsModal .modal-card > div:last-child');
+  footer.innerHTML = `
+    <button class="btn btn-sm btn-outline" onclick="closeArrearsModal()">පසුව බලමු</button>
+    <button class="btn btn-sm btn-warn" onclick="closeArrearsModal(); allocatePaymentToArrearsFirst('${esc(student.id)}', '${esc(cls)}', '${esc(month)}', ${curAmt});">↩️ හිඟ මාසවලට යොදවන්න</button>
+    <button class="btn btn-sm btn-ok" id="arrProceedBtn">✅ මේ මාසේ Fee ගෙවන්න</button>
+  `;
+  document.getElementById('arrProceedBtn').onclick = () => {
+    const fn = pendingPayContext;
+    closeArrearsModal();
+    if (typeof fn === 'function') fn();
+  };
+  document.getElementById('arrearsModal').classList.add('show');
+}
+
+let editingFeeSid = '';
+function openFeeEditModal(sid) {
+  const cls = state.selectedClass;
+  const month = normMonthKey(document.getElementById('feeMonth').value || curMonth());
+  const s = state.students.find(x => x.id === sid);
+  if (!s || !cls) return;
+  editingFeeSid = sid;
+  const f = getFeeEntry(month, cls, sid);
+  const exp = Number(f?.expectedAmount ?? f?.amount ?? computeStudentExpectedFee(s, cls)) || 0;
+  const paid = f?.status === 'PAID' ? Number(f?.paidAmount ?? exp) : Number(f?.paidAmount || 0);
+  document.getElementById('feTitle').textContent = `✏️ ${s.shortName} (${month})`;
+  document.getElementById('feExpected').value = exp;
+  document.getElementById('fePaidAmt').value = paid;
+  document.getElementById('feStatus').value = f?.status || 'UNPAID';
+  document.getElementById('feNote').value = f?.note || '';
+  document.getElementById('feeEditModal').classList.add('show');
+}
+function closeFeeEditModal() { document.getElementById('feeEditModal')?.classList.remove('show'); }
+function saveFeeEditModal() {
+  const sid = editingFeeSid;
+  if (!sid) return;
+  const exp = Number(document.getElementById('feExpected').value) || 0;
+  const paid = Number(document.getElementById('fePaidAmt').value) || 0;
+  const status = document.getElementById('feStatus').value;
+  const note = document.getElementById('feNote').value.trim();
+  upsertFee(sid, {
+    expectedAmount: exp,
+    amount: exp,
+    paidAmount: status === 'PAID' ? Math.max(paid, exp) : paid,
+    status,
+    paidDate: status === 'UNPAID' ? '' : todayStr(),
+    paidTime: status === 'UNPAID' ? '' : nowTime(),
+    note
+  });
+  closeFeeEditModal();
+  toast('💾 Fee record update විය');
+}
+function deleteFeeRecord() {
+  const cls = state.selectedClass;
+  const month = normMonthKey(document.getElementById('feeMonth').value || curMonth());
+  if (!editingFeeSid || !cls) return;
+  const k = feeKey(month, cls, editingFeeSid);
+  state.fees = state.fees.filter(f => f.key !== k);
+  saveLocal();
+  renderFeesTab();
+  closeFeeEditModal();
+  toast('🗑️ Fee record මකන ලදී');
+}
+
+function openMultiMonthModal() {
+  const cls = state.selectedClass;
+  if (!cls) return toast('මුලින් පන්තියක් තෝරන්න');
+  const list = classStudents(cls);
+  const sel = document.getElementById('mmStudent');
+  sel.innerHTML = list.map(s => `<option value="${esc(s.id)}">${esc(s.id)} — ${esc(s.shortName)}</option>`).join('');
+  document.getElementById('mmStartMonth').value = normMonthKey(document.getElementById('feeMonth').value || curMonth());
+  document.getElementById('mmCount').value = '2';
+  document.getElementById('mmNote').value = '';
+  document.getElementById('multiMonthModal').classList.add('show');
+}
+function closeMultiMonthModal() { document.getElementById('multiMonthModal')?.classList.remove('show'); }
+function saveMultiMonthPayment() {
+  const cls = state.selectedClass;
+  const sid = document.getElementById('mmStudent').value;
+  const startM = normMonthKey(document.getElementById('mmStartMonth').value || curMonth());
+  const count = Number(document.getElementById('mmCount').value) || 2;
+  const note = document.getElementById('mmNote').value.trim() || `${count} months advance`;
+  const s = state.students.find(x => x.id === sid);
+  if (!s || !cls) return;
+  const [yy, mm] = startM.split('-').map(Number);
+  for (let i = 0; i < count; i++) {
+    const d = new Date(yy, (mm - 1) + i, 1);
+    const mStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const exp = computeStudentExpectedFee(s, cls);
+    const k = feeKey(mStr, cls, sid);
+    const rec = { key: k, month: mStr, className: cls, studentId: sid, shortName: s.shortName, expectedAmount: exp, paidAmount: exp, amount: exp, status: 'PAID', paidDate: todayStr(), paidTime: nowTime(), note, updatedAt: new Date().toISOString() };
+    const idx = state.fees.findIndex(f => f.key === k);
+    if (idx >= 0) state.fees[idx] = rec; else state.fees.push(rec);
+    autoPush({ action: 'saveSingleFee', record: rec });
+  }
+  saveLocal();
+  renderFeesTab();
+  closeMultiMonthModal();
+  toast(`✅ ${s.shortName} සඳහා මාස ${count}ක ගාස්තු Paid විය`);
+}
+
+function openReceiptModal(sid) {
+  const cls = state.selectedClass;
+  const month = normMonthKey(document.getElementById('feeMonth').value || curMonth());
+  const s = state.students.find(x => x.id === sid);
+  const f = getFeeEntry(month, cls, sid);
+  if (!s) return;
+  const exp = Number(f?.expectedAmount ?? f?.amount ?? computeStudentExpectedFee(s, cls)) || 0;
+  const paid = f?.status === 'PAID' ? Number(f?.paidAmount ?? exp) : Number(f?.paidAmount || 0);
+  const bal = Math.max(0, exp - paid);
+  const txt = [
+    'SIHINA MUSIC ACADEMY — FEE RECEIPT',
+    '-----------------------------------',
+    `Student : ${s.shortName} (${s.id})`,
+    `Class   : ${cls}`,
+    `Month   : ${month}`,
+    `Expected: Rs. ${exp.toLocaleString()}`,
+    `Paid    : Rs. ${paid.toLocaleString()}`,
+    `Balance : Rs. ${bal.toLocaleString()}`,
+    `Status  : ${f?.status || 'UNPAID'}`,
+    `Date    : ${f?.paidDate || '-'} ${f?.paidTime || ''}`,
+    `Note    : ${f?.note || '-'}`
+  ].join('\n');
+  document.getElementById('receiptText').textContent = txt;
+  document.getElementById('receiptModal').classList.add('show');
+}
+function closeReceiptModal() { document.getElementById('receiptModal')?.classList.remove('show'); }
+function copyReceiptText() {
+  const txt = document.getElementById('receiptText')?.textContent || '';
+  navigator.clipboard?.writeText(txt).then(() => toast('📋 Receipt copy විය!')).catch(() => {});
+}
+
 let pendingPayContext = null;
 
 function getPreviousUnpaidFees(sid, currentMonth, clsName = '') {
@@ -1131,50 +1987,89 @@ function markUnpaid(sid) {
 
 function renderFeesTab() {
   const cls = state.selectedClass;
-  const month = document.getElementById('feeMonth').value || curMonth();
+  const month = normMonthKey(document.getElementById('feeMonth').value || curMonth());
   document.getElementById('activeFeeTitle').textContent = cls ? `${cls} (${month})` : 'පන්තියක් තෝරන්න';
+
+  const baseDef = Number(state.defaultFee) || 2500;
+  const orchDef = Number(state.orchestraFee) || 0;
+  const extraDef = Number(state.extraClassFee) || 0;
+  const ruleEl = document.getElementById('feeRuleText');
+  if (ruleEl) ruleEl.textContent = `Auto Fee Formula: Base (${baseDef}) + Orchestra (+${orchDef}) + Extra Class (+${extraDef})`;
+
   const allList = cls ? classStudents(cls) : [];
   const q = norm(document.getElementById('searchFeeStu')?.value || '');
   const filterPay = document.getElementById('filterPay')?.value || '';
-  let paidCnt = 0, unpaidCnt = 0, collected = 0, arrears = 0;
+  let paidCnt = 0, unpaidCnt = 0, collected = 0, arrears = 0, expectedTotal = 0, pendingTotal = 0, defaultersCnt = 0;
 
-  const list = allList.filter(s => {
+  const enriched = allList.map(s => {
     const f = getFeeEntry(month, cls, s.id);
-    const st = f?.status === 'PAID' ? 'PAID' : 'UNPAID';
-    const amt = Number(f?.amount ?? getClassFee(cls)) || 0;
+    const exp = Number(f?.expectedAmount ?? f?.amount ?? computeStudentExpectedFee(s, cls)) || 0;
+    const st = f?.status === 'PAID' ? 'PAID' : (f?.status === 'PARTIAL' ? 'PARTIAL' : 'UNPAID');
+    const paidAmt = st === 'PAID' ? Number(f?.paidAmount ?? exp) : Number(f?.paidAmount || 0);
+    const bal = Math.max(0, exp - paidAmt);
     const note = String(f?.note || '').trim();
-    if (st === 'PAID') { paidCnt++; collected += amt; } else unpaidCnt++;
+    const prevUnpaid = getPreviousUnpaidFees(s.id, month, cls);
+    const prevSum = prevUnpaid.reduce((acc, x) => acc + (Number(x.amount) || 0), 0);
+    const isDefaulter = st !== 'PAID' || bal > 0 || prevUnpaid.length > 0;
+
+    expectedTotal += exp;
+    collected += paidAmt;
+    pendingTotal += bal;
+    if (st === 'PAID' && bal === 0) paidCnt++; else unpaidCnt++;
+    if (isDefaulter) defaultersCnt++;
     if (note) arrears++;
-    if (filterPay && st !== filterPay) return false;
-    if (q && ![s.id, s.shortName, note].some(v => norm(v).includes(q))) return false;
+
+    return { s, f, exp, paidAmt, bal, st, note, prevUnpaid, prevSum, isDefaulter };
+  });
+
+  const list = enriched.filter(row => {
+    if (filterPay === 'PAID' && row.st !== 'PAID') return false;
+    if (filterPay === 'UNPAID' && row.st === 'PAID') return false;
+    if (filterPay === 'PARTIAL' && !(row.st === 'PARTIAL' || (row.paidAmt > 0 && row.bal > 0))) return false;
+    if (filterPay === 'DEFAULTER' && !row.isDefaulter) return false;
+    if (q && ![row.s.id, row.s.shortName, row.note].some(v => norm(v).includes(q))) return false;
     return true;
   });
 
   let studentsWithPrevArrears = 0;
   let totalPrevArrearsAmt = 0;
-
-  document.getElementById('feeBody').innerHTML = list.map(s => {
-    const f = getFeeEntry(month, cls, s.id);
-    const isPaid = f?.status === 'PAID';
-    const amt = Number(f?.amount ?? getClassFee(cls)) || 0;
-    const prevUnpaid = getPreviousUnpaidFees(s.id, month, cls);
-    const prevSum = prevUnpaid.reduce((acc, x) => acc + (Number(x.amount) || 0), 0);
-    if (prevUnpaid.length) {
+  enriched.forEach(row => {
+    if (row.prevUnpaid.length) {
       studentsWithPrevArrears++;
-      totalPrevArrearsAmt += prevSum;
+      totalPrevArrearsAmt += row.prevSum;
     }
+  });
+
+  document.getElementById('feeBody').innerHTML = list.map(({ s, f, exp, paidAmt, bal, st, prevUnpaid, prevSum }) => {
+    const isPaid = st === 'PAID' && bal === 0;
     const prevBadge = prevUnpaid.length
       ? `<span class="arrears-badge" title="${esc(prevUnpaid.map(u => `${u.month}: රු.${u.amount}`).join(', '))}">⚠️ ${prevUnpaid.length} මාස හිඟ</span>`
       : '';
+    const balBadge = bal > 0 ? `<span class="bal-pill">Bal: රු.${bal.toLocaleString()}</span>` : '';
+    const statusBadge = isPaid
+      ? '<span class="badge b-ok">Paid</span>'
+      : (paidAmt > 0 ? '<span class="badge b-info">Partial</span>' : '<span class="badge b-bad">Unpaid</span>');
+
     return `
       <tr class="${isPaid ? 'row-paid' : 'row-due'}">
         <td><span class="badge b-gray">${esc(s.id)}</span></td>
-        <td><strong>${esc(s.shortName)}</strong>${prevBadge}</td>
-        <td><input id="amt_${esc(s.id)}" type="number" value="${amt}" min="0" style="width:92px;" onchange="upsertFee('${esc(s.id)}',{amount:Number(this.value)||0})"></td>
-        <td>${isPaid ? '<span class="badge b-ok">Paid</span>' : '<span class="badge b-bad">Unpaid</span>'}</td>
-        <td>${isPaid ? esc(`${f.paidDate || ''} ${f.paidTime || ''}`.trim()) : '-'}</td>
-        <td>${isPaid ? `<button class="btn btn-sm btn-outline" onclick="markUnpaid('${esc(s.id)}')">↩️ Unpaid</button>` : `<button class="btn btn-sm btn-ok" onclick="payNowWithArrearsCheck('${esc(s.id)}')">💳 Pay Now</button>`}</td>
-        <td><input id="note_${esc(s.id)}" value="${esc(f?.note || '')}" placeholder="හිඟ / Note" style="width:165px;" onchange="upsertFee('${esc(s.id)}',{note:this.value.trim()})"></td>
+        <td><strong>${esc(s.shortName)}</strong>${prevBadge}${balBadge}</td>
+        <td>
+          <input id="amt_${esc(s.id)}" type="number" value="${exp}" min="0" style="width:86px;" onchange="upsertFee('${esc(s.id)}',{amount:Number(this.value)||0,expectedAmount:Number(this.value)||0})">
+          <br><small style="color:var(--muted)">Paid: රු.${paidAmt.toLocaleString()}</small>
+        </td>
+        <td>${statusBadge}</td>
+        <td>${f?.paidDate ? esc(`${f.paidDate} ${f.paidTime || ''}`.trim()) : '-'}</td>
+        <td>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            ${isPaid
+              ? `<button class="btn btn-sm btn-outline" onclick="markUnpaid('${esc(s.id)}')">↩️ Undo</button>`
+              : `<button class="btn btn-sm btn-ok" onclick="payNowWithArrearsCheck('${esc(s.id)}')">💳 Pay</button>`}
+            <button class="btn btn-sm btn-outline" onclick="openFeeEditModal('${esc(s.id)}')">✏️</button>
+            <button class="btn btn-sm btn-outline" onclick="openReceiptModal('${esc(s.id)}')">🧾</button>
+          </div>
+        </td>
+        <td><input id="note_${esc(s.id)}" value="${esc(f?.note || '')}" placeholder="හිඟ / Note" style="width:145px;" onchange="upsertFee('${esc(s.id)}',{note:this.value.trim()})"></td>
       </tr>
     `;
   }).join('') || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">${cls ? 'දරුවන් නැත.' : 'පන්තියක් තෝරන්න.'}</td></tr>`;
@@ -1185,7 +2080,7 @@ function renderFeesTab() {
       banner.style.display = 'block';
       banner.innerHTML = `<div class="arrears-alert">
         <div>⚠️ <strong>${month}</strong> ට පෙර මාසවල හිඟ ඇති දරුවන්: <strong>${studentsWithPrevArrears}</strong> දෙනෙක් (එකතුව: <strong>රු. ${totalPrevArrearsAmt.toLocaleString()}</strong>)</div>
-        <small>Pay Now එබූ විට අදාළ දරුවාගේ හිඟ මාස popup එකෙන් පෙන්වයි.</small>
+        <small>Pay එබූ විට හිඟ මාසවලට allocate කරන්න හෝ මේ මාසේ ගෙවන්න පුළුවන්.</small>
       </div>`;
     } else {
       banner.style.display = 'none';
@@ -1198,6 +2093,11 @@ function renderFeesTab() {
   document.getElementById('feeUnpaid').textContent = unpaidCnt;
   document.getElementById('feeCollected').textContent = collected.toLocaleString();
   document.getElementById('feeArrears').textContent = arrears;
+
+  if (document.getElementById('revExpected')) document.getElementById('revExpected').textContent = 'රු. ' + expectedTotal.toLocaleString();
+  if (document.getElementById('revCollected')) document.getElementById('revCollected').textContent = 'රු. ' + collected.toLocaleString();
+  if (document.getElementById('revPending')) document.getElementById('revPending').textContent = 'රු. ' + pendingTotal.toLocaleString();
+  if (document.getElementById('revDefaulters')) document.getElementById('revDefaulters').textContent = defaultersCnt;
 }
 
 async function syncFees() {
@@ -1222,6 +2122,7 @@ function renderAll() {
   renderStudentsTab();
   renderRegisterTab();
   renderFeesTab();
+  renderProgressTab();
 }
 
 function loadSample() {
@@ -1382,6 +2283,13 @@ function renderProfileModal() {
   const regRows = state.register.filter(r => r.studentId === s.id);
   const feeRows = state.fees.filter(f => f.studentId === s.id);
   const paidTotal = feeRows.filter(f => f.status === 'PAID').reduce((acc, f) => acc + (Number(f.amount) || 0), 0);
+  if (!document.getElementById('pEditBtnWrap')) {
+    const wrap = document.createElement('div');
+    wrap.id = 'pEditBtnWrap';
+    wrap.style.cssText = 'margin-top:12px;display:flex;justify-content:flex-end;';
+    wrap.innerHTML = '<button class="btn btn-sm btn-primary" onclick="openProfileEditModal()">✏️ Edit Profile</button>';
+    document.querySelector('#profileModal .modal-card').appendChild(wrap);
+  }
   document.getElementById('pMetaGrid').innerHTML = `
     <div class="info-box"><small>Student ID</small><strong>${esc(s.id)}</strong></div>
     <div class="info-box"><small>Classes</small><strong>${esc(studentClassText(s) || '-')}</strong></div>
@@ -1406,6 +2314,155 @@ function renderProfileModal() {
       feeRows.map(f => `<tr><td>${esc(f.month)}</td><td>${esc(f.className)}</td><td>රු. ${esc(f.amount || 0)}</td><td><span class="badge ${f.status === 'PAID' ? 'b-ok' : 'b-bad'}">${esc(f.status)}</span></td><td>${esc(`${f.paidDate || ''} ${f.paidTime || ''}`.trim() || '-')}</td><td>${esc(f.note || '-')}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">Fee records නැත.</td></tr>'
     }</tbody></table></div>`;
   }
+}
+
+
+let lastStatementText = '';
+
+function buildStudentStatementData(sid) {
+  const s = state.students.find(x => String(x.id) === String(sid));
+  if (!s) return null;
+  const regRows = state.register.filter(r => String(r.studentId) === String(sid))
+    .slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const feeRows = state.fees.filter(f => String(f.studentId) === String(sid))
+    .slice().sort((a, b) => String(b.month || '').localeCompare(String(a.month || '')));
+  const progRows = state.progress.filter(p => String(p.studentId) === String(sid))
+    .slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+  const attCounts = { P: 0, L: 0, A: 0 };
+  regRows.forEach(r => { if (attCounts[r.status] !== undefined) attCounts[r.status]++; });
+
+  let expectedSum = 0, paidSum = 0, dueSum = 0;
+  feeRows.forEach(f => {
+    const exp = Number(f.expectedAmount ?? f.amount ?? 0) || 0;
+    const paid = String(f.status || '').toUpperCase() === 'PAID'
+      ? (Number(f.paidAmount ?? f.amount ?? exp) || 0)
+      : (Number(f.paidAmount) || 0);
+    expectedSum += exp;
+    paidSum += paid;
+    dueSum += Math.max(0, exp - paid);
+  });
+
+  return { s, regRows, feeRows, progRows, attCounts, expectedSum, paidSum, dueSum };
+}
+
+function openStatementModal(mode = 'STUDENT', sid = '') {
+  const modal = document.getElementById('statementModal');
+  const titleEl = document.getElementById('stmtTitle');
+  const metaEl = document.getElementById('stmtMeta');
+  const bodyEl = document.getElementById('stmtBody');
+  const plainEl = document.getElementById('stmtPlainText');
+  if (!modal) return;
+
+  const generatedAt = new Date().toLocaleString();
+
+  if (mode === 'STUDENT') {
+    const data = buildStudentStatementData(sid || activeProfileSid);
+    if (!data) return toast('දරුවෙක් හමු නොවීය');
+    const { s, regRows, feeRows, progRows, attCounts, expectedSum, paidSum, dueSum } = data;
+    titleEl.textContent = `📄 Student Full Statement — ${s.shortName} (${s.id})`;
+    metaEl.textContent = `${s.fullName || ''} • Generated: ${generatedAt}`;
+
+    bodyEl.innerHTML = `
+      <div class="rev-grid">
+        <div class="rev-box"><small>Attendance (P / L / A)</small><strong>${attCounts.P} / ${attCounts.L} / ${attCounts.A}</strong></div>
+        <div class="rev-box"><small>Expected Total</small><strong>රු. ${expectedSum.toLocaleString()}</strong></div>
+        <div class="rev-box"><small>Paid Total</small><strong style="color:var(--ok);">රු. ${paidSum.toLocaleString()}</strong></div>
+        <div class="rev-box"><small>Balance Due</small><strong style="color:var(--bad);">රු. ${dueSum.toLocaleString()}</strong></div>
+      </div>
+      <div class="profile-grid">
+        <div class="info-box"><small>Classes</small><strong>${esc(studentClassText(s) || '-')}</strong></div>
+        <div class="info-box"><small>Instrument</small><strong>${esc(s.mainInstrument || '-')}</strong></div>
+        <div class="info-box"><small>Phone / WhatsApp</small><strong>${esc(s.whatsapp || s.phone || '-')}</strong></div>
+        <div class="info-box"><small>Orchestra</small><strong>${esc(getOrchestraStatus(s))}</strong></div>
+      </div>
+      <h3 style="font-size:0.92rem;margin:10px 0 6px;">💳 Fees History (${feeRows.length})</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Month</th><th>Class</th><th>Expected</th><th>Paid</th><th>Status</th><th>Date</th><th>Note</th></tr></thead><tbody>
+        ${feeRows.map(f => {
+          const exp = Number(f.expectedAmount ?? f.amount ?? 0) || 0;
+          const paid = String(f.status || '').toUpperCase() === 'PAID' ? (Number(f.paidAmount ?? f.amount ?? exp) || 0) : (Number(f.paidAmount) || 0);
+          return `<tr><td>${esc(f.month)}</td><td>${esc(f.className || '-')}</td><td>රු. ${exp.toLocaleString()}</td><td>රු. ${paid.toLocaleString()}</td><td>${esc(f.status || 'UNPAID')}</td><td>${esc(f.paidDate || '-')}</td><td>${esc(f.note || '-')}</td></tr>`;
+        }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No fee records</td></tr>'}
+      </tbody></table></div>
+      <h3 style="font-size:0.92rem;margin:14px 0 6px;">🗓️ Attendance History (${regRows.length})</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Class</th><th>Status</th><th>Time</th><th>Note</th></tr></thead><tbody>
+        ${regRows.map(r => `<tr><td>${esc(r.date)}</td><td>${esc(r.className || '-')}</td><td>${esc(r.status)}</td><td>${esc(r.time || '-')}</td><td>${esc(r.note || '-')}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No attendance records</td></tr>'}
+      </tbody></table></div>
+      <h3 style="font-size:0.92rem;margin:14px 0 6px;">⭐ Progress History (${progRows.length})</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Class</th><th>Face</th><th>Note</th></tr></thead><tbody>
+        ${progRows.map(p => `<tr><td>${esc(p.date)}</td><td>${esc(p.className || '-')}</td><td>${esc(p.face || '-')}</td><td>${esc(p.note || '-')}</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted);">No progress records</td></tr>'}
+      </tbody></table></div>
+    `;
+
+    const lines = [
+      'SIHINA MUSIC ACADEMY — STUDENT STATEMENT',
+      `Student: ${s.shortName} (${s.id}) — ${s.fullName || ''}`,
+      `Classes: ${studentClassText(s) || '-'} | Instrument: ${s.mainInstrument || '-'}`,
+      `Attendance: P=${attCounts.P}, L=${attCounts.L}, A=${attCounts.A}`,
+      `Fees: Expected Rs.${expectedSum.toLocaleString()} | Paid Rs.${paidSum.toLocaleString()} | Due Rs.${dueSum.toLocaleString()}`,
+      `Generated: ${generatedAt}`,
+      '--- Fees ---',
+      ...feeRows.map(f => `${f.month} | ${f.className || '-'} | ${f.status || 'UNPAID'} | Paid Rs.${Number(f.paidAmount ?? (f.status === 'PAID' ? f.amount : 0) ?? 0).toLocaleString()} | ${f.note || ''}`),
+      '--- Attendance ---',
+      ...regRows.slice(0, 25).map(r => `${r.date} | ${r.className || '-'} | ${r.status} | ${r.note || ''}`)
+    ];
+    lastStatementText = lines.join('\n');
+  } else {
+    const cls = state.selectedClass || 'All Classes';
+    const list = classStudents(state.selectedClass);
+    titleEl.textContent = `📄 Students Full Statement — ${cls}`;
+    metaEl.textContent = `Students: ${list.length} • Generated: ${generatedAt}`;
+
+    let totalExp = 0, totalPaid = 0, totalDue = 0;
+    const rowsHtml = list.map(s => {
+      const d = buildStudentStatementData(s.id);
+      totalExp += d.expectedSum;
+      totalPaid += d.paidSum;
+      totalDue += d.dueSum;
+      return `<tr>
+        <td><span class="badge b-gray">${esc(s.id)}</span></td>
+        <td><strong>${esc(s.shortName)}</strong></td>
+        <td>${d.attCounts.P} / ${d.attCounts.L} / ${d.attCounts.A}</td>
+        <td>රු. ${d.expectedSum.toLocaleString()}</td>
+        <td style="color:var(--ok);font-weight:700;">රු. ${d.paidSum.toLocaleString()}</td>
+        <td style="color:var(--bad);font-weight:700;">රු. ${d.dueSum.toLocaleString()}</td>
+      </tr>`;
+    }).join('');
+
+    bodyEl.innerHTML = `
+      <div class="rev-grid">
+        <div class="rev-box"><small>Students</small><strong>${list.length}</strong></div>
+        <div class="rev-box"><small>Expected Total</small><strong>රු. ${totalExp.toLocaleString()}</strong></div>
+        <div class="rev-box"><small>Paid Total</small><strong style="color:var(--ok);">රු. ${totalPaid.toLocaleString()}</strong></div>
+        <div class="rev-box"><small>Balance Due</small><strong style="color:var(--bad);">රු. ${totalDue.toLocaleString()}</strong></div>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Student</th><th>P / L / A</th><th>Expected</th><th>Paid</th><th>Due</th></tr></thead><tbody>${rowsHtml || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No students</td></tr>'}</tbody></table></div>
+    `;
+
+    const lines = [
+      `SIHINA MUSIC ACADEMY — CLASS STATEMENT (${cls})`,
+      `Students: ${list.length} | Expected Rs.${totalExp.toLocaleString()} | Paid Rs.${totalPaid.toLocaleString()} | Due Rs.${totalDue.toLocaleString()}`,
+      `Generated: ${generatedAt}`,
+      '-----------------------------------',
+      ...list.map(s => {
+        const d = buildStudentStatementData(s.id);
+        return `${s.id} | ${s.shortName} | P:${d.attCounts.P} L:${d.attCounts.L} A:${d.attCounts.A} | Exp:${d.expectedSum} Paid:${d.paidSum} Due:${d.dueSum}`;
+      })
+    ];
+    lastStatementText = lines.join('\n');
+  }
+
+  if (plainEl) plainEl.value = lastStatementText;
+  modal.classList.add('show');
+}
+
+function closeStatementModal() {
+  document.getElementById('statementModal')?.classList.remove('show');
+}
+function copyStatementText() {
+  const txt = document.getElementById('stmtPlainText')?.value || lastStatementText || '';
+  if (!txt) return;
+  navigator.clipboard?.writeText(txt).then(() => toast('📋 Statement copy විය!')).catch(() => {});
 }
 
 function copyScript() {
