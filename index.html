@@ -227,6 +227,7 @@
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
       <span class="pill"><span class="dot" id="dot"></span><span id="statusText">Ready</span></span>
+      <button class="btn btn-sm btn-ok" onclick="saveAllChanges()">💾 Save Changes</button>
       <button class="btn btn-sm btn-primary" onclick="loadFromSheet(false)">🔄 Sync Now</button>
       <button class="btn btn-sm btn-outline" onclick="loadSample()">🧪 Sample Data</button>
     </div>
@@ -302,6 +303,52 @@
           <tbody id="stuBody"></tbody>
         </table>
       </div>
+    </div>
+
+    <div class="card" id="referralCard">
+      <div class="card-hdr">
+        <h2>🎁 Referral Rewards & Year-End Leaderboard</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select id="refYearFilter" onchange="renderReferralsCard()" style="padding:6px 9px;font-size:0.78rem;">
+            <option value="ALL">All Years</option>
+          </select>
+          <button class="btn btn-sm btn-primary" onclick="openReferralModal()">➕ Add Referral</button>
+        </div>
+      </div>
+      <div id="refTopBanner" class="bday-strip" style="display:none;"></div>
+      <div class="tbl-wrap" style="margin-bottom:12px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Referrer (පරණ ශිෂ්‍යයා)</th>
+              <th>Referred Count</th>
+              <th>Introduced Students (හඳුන්වා දුන් අය)</th>
+              <th>Unused Discount</th>
+            </tr>
+          </thead>
+          <tbody id="refLeaderboardBody"></tbody>
+        </table>
+      </div>
+      <details>
+        <summary style="cursor:pointer;font-weight:700;font-size:0.84rem;color:var(--muted);">📋 All Referral Records</summary>
+        <div class="tbl-wrap" style="margin-top:8px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Referrer</th>
+                <th>New Student</th>
+                <th>Class</th>
+                <th>1st Fee Status</th>
+                <th>Discount (රු.500)</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="refRecordsBody"></tbody>
+          </table>
+        </div>
+      </details>
     </div>
   </section>
 
@@ -474,6 +521,9 @@
       <div class="card-hdr">
         <h2>⚙️ Connection & Cross-Device Sync Settings</h2>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-sm btn-outline" onclick="exportJsonBackup()">⬇️ Backup JSON</button>
+          <button class="btn btn-sm btn-outline" onclick="triggerJsonRestore()">⬆️ Restore JSON</button>
+          <input type="file" id="restoreJsonInput" accept=".json,application/json" style="display:none;" onchange="handleJsonRestore(event)">
           <button class="btn btn-sm btn-ok" onclick="copySyncLink()">🔗 Copy Link for Other Device</button>
           <button class="btn btn-sm btn-primary" onclick="saveCfg()">💾 Save Settings</button>
         </div>
@@ -513,6 +563,10 @@
         <div class="fg">
           <label>Extra Class Add-on Fee (රු.)</label>
           <input type="number" id="extraClassFee" value="500" min="0">
+        </div>
+        <div class="fg">
+          <label>Referral Discount (රු.)</label>
+          <input type="number" id="referralDiscount" value="500" min="0">
         </div>
         <div class="fg">
           <label>Auto-Sync to Google Sheet</label>
@@ -732,7 +786,10 @@
     <div class="grid-2" style="margin-bottom:12px;">
       <div class="fg"><label>Short Name (කෙටි නම)</label><input id="peShortName"></div>
       <div class="fg"><label>Full Name (සම්පූර්ණ නම)</label><input id="peFullName"></div>
-      <div class="fg"><label>Classes</label><input id="peClasses"></div>
+      <div class="fg" style="grid-column: 1 / -1;">
+        <label>Classes (දරුවා සම්බන්ධ වන පන්ති තෝරන්න)</label>
+        <div id="peClassesCheckboxes" class="class-pills" style="margin-bottom:0;"></div>
+      </div>
       <div class="fg"><label>Main Instrument</label><input id="peInstrument"></div>
       <div class="fg"><label>WhatsApp</label><input id="peWhatsapp"></div>
       <div class="fg"><label>Phone</label><input id="pePhone"></div>
@@ -740,6 +797,7 @@
       <div class="fg"><label>Orchestra (ඔව් / නැත)</label><input id="peOrchestra"></div>
       <div class="fg"><label>Address</label><input id="peAddress"></div>
       <div class="fg"><label>Special Facts</label><input id="peFacts"></div>
+      <div class="fg"><label>Referred By (හඳුන්වා දුන් ශිෂ්‍යයා)</label><select id="peReferredBy"></select></div>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:8px;">
       <button class="btn btn-sm btn-outline" onclick="closeProfileEditModal()">Cancel</button>
@@ -766,6 +824,37 @@
     <div class="no-print" style="margin-top:12px;">
       <label style="font-size:0.75rem;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Plain Text / WhatsApp Preview</label>
       <textarea id="stmtPlainText" readonly style="width:100%;height:140px;font-family:monospace;font-size:0.76rem;background:#0f172a;color:#f8fafc;"></textarea>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="referralModal">
+  <div class="modal-card">
+    <div class="card-hdr">
+      <h2>🎁 Add Referral Link</h2>
+      <button class="btn btn-sm btn-outline" onclick="closeReferralModal()">✕</button>
+    </div>
+    <div class="grid-2" style="margin-bottom:12px;">
+      <div class="fg">
+        <label>හඳුන්වා දුන් ශිෂ්‍යයා (Referrer)</label>
+        <select id="rmReferrer"></select>
+      </div>
+      <div class="fg">
+        <label>අලුත් ශිෂ්‍යයා (New Student)</label>
+        <select id="rmReferred"></select>
+      </div>
+      <div class="fg">
+        <label>Class</label>
+        <select id="rmClass"></select>
+      </div>
+      <div class="fg">
+        <label>Date</label>
+        <input type="date" id="rmDate">
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn btn-sm btn-outline" onclick="closeReferralModal()">Cancel</button>
+      <button class="btn btn-sm btn-ok" onclick="saveReferralModal()">💾 Save Referral</button>
     </div>
   </div>
 </div>
@@ -810,6 +899,15 @@ function doPost(e) {
   if (data.action === 'saveSingleFee') {
     const headers = ['key','month','className','studentId','shortName','amount','status','paidDate','paidTime','note','updatedAt'];
     return jsonOut({ status: 'ok', saved: upsertRows(ss, 'Fees', headers, [data.record]) });
+  }
+  if (data.action === 'updateStudent') {
+    return jsonOut(updateStudentRow(ss, data.student || {}));
+  }
+  if (data.action === 'saveAllStudents') {
+    const list = Array.isArray(data.students) ? data.students : [];
+    let updated = 0;
+    list.forEach(s => { const r = updateStudentRow(ss, s); if (r.status === 'ok') updated++; });
+    return jsonOut({ status: 'ok', updated });
   }
   if (data.action === 'syncClasses') {
     const tabName = data.classTab || 'class';
@@ -869,25 +967,90 @@ function readClasses(ss, tabName) {
   return out;
 }
 
+function getStudentSheet(ss) {
+  return ss.getSheetByName('Students') || ss.getSheetByName('Form Responses 1');
+}
+
 function readStudents(ss) {
-  const sh = ss.getSheetByName('Students') || ss.getSheetByName('Form Responses 1');
+  const sh = getStudentSheet(ss);
   if (!sh || sh.getLastRow() <= 1) return [];
   const vals = sh.getDataRange().getValues();
-  const hdrs = vals[0].map(h => String(h || '').trim());
   return vals.slice(1).filter(r => r.join('').trim() !== '').map((r, i) => {
-    const o = {};
-    hdrs.forEach((h, idx) => o[h] = r[idx] ?? '');
-    if (!o.id) o.id = 'SMA-' + String(i + 1).padStart(3, '0');
-    if (!o.shortName) o.shortName = o.fullName || o['Name (short answer) ( කෙටි නම)'] || ('Student ' + (i + 1));
-    if (!o.fullName) o.fullName = o['Name (short answer) (මුලකුරු සමඟ සම්පූර්ණ නම )'] || o.shortName;
-    if (!o.classes) o.classes = o['class or grade (checkboxes)'] || o.primaryClass || '';
-    if (!o.orchestraJoin) {
-      o.orchestraJoin = o['සංගීත වාද්‍ය වෘන්ද පුහුණුවීම් සදහා සම්බන්ධ වන/ නොවන බව']
-        || o['සංගීත වාද්‍ය වෘන්ද පුහුණුවීම් සඳහා සම්බන්ධ වන/ නොවන බව']
-        || o.orchestra || '';
-    }
-    return o;
+    // Exact A-R column mapping:
+    // A(0): Timestamp, B(1): Email, C(2): Short Name, D(3): Full Name, E(4): Birthday,
+    // F(5): Address, G(6): Phone, H(7): WhatsApp, I(8): Parent Phone, J(9): School/College,
+    // K(10): Class/Grade, L(11): Main Instrument, M(12): Other Instrument,
+    // N(13): Orchestra Join, O(14): Orchestra Instrument, P(15): Special Facts,
+    // Q(16): Parent Feedback, R(17): Column 1 (Student ID)
+    const id = String(r[17] || '').trim() || ('SMA-' + String(i + 1).padStart(3, '0'));
+    return {
+      id: id,
+      timestamp: r[0] || '',
+      email: r[1] || '',
+      shortName: String(r[2] || r[3] || ('Student ' + (i + 1))).trim(),
+      fullName: String(r[3] || r[2] || '').trim(),
+      birthday: r[4] || '',
+      address: r[5] || '',
+      phone: r[6] || '',
+      whatsapp: r[7] || '',
+      parentPhone: r[8] || '',
+      school: r[9] || '',
+      classes: String(r[10] || '').trim(),
+      mainInstrument: r[11] || '',
+      otherInstruments: r[12] || '',
+      orchestraJoin: r[13] || '',
+      orchestraInstrument: r[14] || '',
+      specialFacts: r[15] || '',
+      parentFeedback: r[16] || ''
+    };
   });
+}
+
+function updateStudentRow(ss, s) {
+  const sh = getStudentSheet(ss);
+  if (!sh) return { status: 'error', message: 'Student sheet not found' };
+  const targetId = String(s.id || '').trim();
+  if (!targetId) return { status: 'error', message: 'Missing student id' };
+
+  const lastRow = sh.getLastRow();
+  const vals = lastRow > 0 ? sh.getRange(1, 1, lastRow, 18).getValues() : [];
+  let rowNum = -1;
+  for (let i = 1; i < vals.length; i++) {
+    const colR = String(vals[i][17] || '').trim();
+    if (colR === targetId) {
+      rowNum = i + 1;
+      break;
+    }
+  }
+
+  const rowValues = [
+    s.timestamp || (rowNum > 0 ? vals[rowNum - 1][0] : new Date().toISOString()),
+    s.email || '',
+    s.shortName || '',
+    s.fullName || '',
+    s.birthday || '',
+    s.address || '',
+    s.phone || '',
+    s.whatsapp || '',
+    s.parentPhone || '',
+    s.school || '',
+    s.classes || '',
+    s.mainInstrument || '',
+    s.otherInstruments || '',
+    s.orchestraJoin || '',
+    s.orchestraInstrument || '',
+    s.specialFacts || '',
+    s.parentFeedback || '',
+    targetId
+  ];
+
+  if (rowNum > 0) {
+    sh.getRange(rowNum, 1, 1, 18).setValues([rowValues]);
+    return { status: 'ok', updated: true, row: rowNum, id: targetId };
+  } else {
+    sh.appendRow(rowValues);
+    return { status: 'ok', inserted: true, id: targetId };
+  }
 }
 
 function readSheet(ss, name) {
@@ -956,6 +1119,8 @@ let state = {
   defaultFee: 2500,
   orchestraFee: 1000,
   extraClassFee: 500,
+  referralDiscount: 500,
+  referrals: [],
   formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSfJv23XshtbeaJNMlg38LHEdVErkZsHKHmd-_wbbWPNvObYdA/viewform?usp=header',
   archivedIds: [],
   progress: [],
@@ -982,6 +1147,56 @@ function setStatus(mode, text) {
 
 function saveLocal() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
+async function saveAllChanges() {
+  saveLocal();
+  setStatus('ok', 'Saved');
+  if (!state.gasUrl) {
+    toast('💾 Local save විය (Google Sheet URL නැත)');
+    return;
+  }
+  setStatus('off', 'Saving...');
+  try {
+    const reqs = [];
+    if (state.register && state.register.length) {
+      reqs.push(fetch(state.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'saveRegister', records: state.register })
+      }));
+    }
+    if (state.students && state.students.length) {
+      reqs.push(fetch(state.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'saveAllStudents', students: state.students })
+      }));
+    }
+    if (state.fees && state.fees.length) {
+      reqs.push(fetch(state.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'saveFees', records: state.fees })
+      }));
+    }
+    if (state.referrals && state.referrals.length) {
+      reqs.push(fetch(state.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'saveReferrals', records: state.referrals })
+      }));
+    }
+    if (reqs.length) await Promise.all(reqs);
+    state.lastSyncedAt = new Date().toISOString();
+    saveLocal();
+    setStatus('ok', 'Saved');
+    toast('💾 සියලුම වෙනස්කම් Save & Sync විය!');
+  } catch (err) {
+    setStatus('err', 'Retry');
+    toast('⚠️ Local save විය, නමුත් Sheet sync අසාර්ථකයි: ' + err.message);
+  }
+}
+
+
 function loadLocal() {
   try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) state = { ...state, ...JSON.parse(raw) }; } catch {}
   document.getElementById('gasUrl').value = state.gasUrl || '';
@@ -1000,6 +1215,7 @@ function loadLocal() {
   document.getElementById('defaultFee').value = state.defaultFee ?? 2500;
   if (document.getElementById('orchestraFee')) document.getElementById('orchestraFee').value = state.orchestraFee ?? 1000;
   if (document.getElementById('extraClassFee')) document.getElementById('extraClassFee').value = state.extraClassFee ?? 500;
+  if (document.getElementById('referralDiscount')) document.getElementById('referralDiscount').value = state.referralDiscount ?? 500;
   if (document.getElementById('autoSync')) document.getElementById('autoSync').value = state.autoSync || 'ON';
   if (!document.getElementById('regDate').value) document.getElementById('regDate').value = todayStr();
   if (!document.getElementById('feeMonth').value) document.getElementById('feeMonth').value = curMonth();
@@ -1019,6 +1235,7 @@ function saveCfg() {
   state.defaultFee = Number(document.getElementById('defaultFee').value) || 2500;
   state.orchestraFee = Number(document.getElementById('orchestraFee')?.value) || 0;
   state.extraClassFee = Number(document.getElementById('extraClassFee')?.value) || 0;
+  state.referralDiscount = Number(document.getElementById('referralDiscount')?.value) || 0;
   state.autoSync = document.getElementById('autoSync')?.value || 'ON';
   saveLocal();
   renderAll();
@@ -1047,6 +1264,7 @@ async function loadFromSheet(silent = false) {
     state.students = Array.isArray(data.students) ? data.students : [];
     if (Array.isArray(data.register)) state.register = data.register;
     if (Array.isArray(data.fees)) state.fees = data.fees;
+    if (Array.isArray(data.referrals)) state.referrals = data.referrals;
     if (Array.isArray(data.sessions)) {
       const sessMap = {};
       data.sessions.forEach(s => {
@@ -1093,8 +1311,19 @@ function copySyncLink() {
 }
 
 function studentClassText(s) { return String(s.classes || s.primaryClass || s.secondaryClass || '').trim(); }
+function isOrchestraClass(clsName) {
+  const n = norm(clsName);
+  return n === '__orchestra__' || n === 'orchestra' || n.includes('වාද්‍ය වෘන්ද');
+}
+function getOrchestraStudents() {
+  return state.students.filter(s => getOrchestraStatus(s) === 'ACTIVE');
+}
+function registerLabel(clsName) {
+  return isOrchestraClass(clsName) ? 'Orchestra' : clsName;
+}
 function classStudents(clsName) {
   if (!clsName) return state.students;
+  if (isOrchestraClass(clsName)) return getOrchestraStudents();
   const t = norm(clsName);
   return state.students.filter(s => norm(studentClassText(s)).includes(t));
 }
@@ -1124,12 +1353,19 @@ function renderClassSelectors() {
     const chips = document.getElementById('chips_' + key);
     if (!sel || !chips) return;
     const includeAll = key === 'classes';
+    const orchOpt = key === 'register' ? `<option value="__ORCHESTRA__">🎼 Orchestra (${getOrchestraStudents().length})</option>` : '';
     sel.innerHTML = (includeAll ? `<option value="">සියලුම පන්ති (${state.students.length})</option>` : '<option value="">-- පන්තියක් තෝරන්න --</option>') +
+      orchOpt +
       state.classes.map(c => `<option value="${esc(c.name)}">${esc(c.name)} (${classStudents(c.name).length})</option>`).join('');
     sel.value = cur;
 
     const arr = [];
     if (includeAll) arr.push(`<button class="cls-chip ${!cur ? 'active' : ''}" onclick="selectClass('')">සියලුම පන්ති <span class="cnt">${state.students.length}</span></button>`);
+    if (key === 'register') {
+      const orchCnt = getOrchestraStudents().length;
+      const isOrch = isOrchestraClass(cur);
+      arr.push(`<button class="cls-chip ${isOrch ? 'active' : ''}" onclick="selectClass('__ORCHESTRA__')">🎼 Orchestra <span class="cnt">${orchCnt}</span></button>`);
+    }
     state.classes.forEach(c => {
       arr.push(`<button class="cls-chip ${norm(cur) === norm(c.name) ? 'active' : ''}" onclick="selectClass('${esc(c.name)}')">${esc(c.name)} <span class="cnt">${classStudents(c.name).length}</span></button>`);
     });
@@ -1369,7 +1605,22 @@ function openProfileEditModal() {
   if (!s) return;
   document.getElementById('peShortName').value = s.shortName || '';
   document.getElementById('peFullName').value = s.fullName || '';
-  document.getElementById('peClasses').value = studentClassText(s);
+  const currentClasses = studentClassText(s)
+    .split(',')
+    .map(c => norm(c))
+    .filter(Boolean);
+  const box = document.getElementById('peClassesCheckboxes');
+  if (box) {
+    box.innerHTML = state.classes.map(c => {
+      const checked = currentClasses.includes(norm(c.name)) ? 'checked' : '';
+      return `
+        <label class="cls-chip" style="cursor:pointer;">
+          <input type="checkbox" class="pe-class-cb" value="${esc(c.name)}" ${checked}>
+          ${esc(c.name)} ${c.fee ? `<span class="cnt">රු.${esc(c.fee)}</span>` : ''}
+        </label>
+      `;
+    }).join('') || '<small style="color:var(--muted);">පන්ති ලැයිස්තුව හිස්ය.</small>';
+  }
   document.getElementById('peInstrument').value = s.mainInstrument || '';
   document.getElementById('peWhatsapp').value = s.whatsapp || '';
   document.getElementById('pePhone').value = s.phone || '';
@@ -1377,6 +1628,14 @@ function openProfileEditModal() {
   document.getElementById('peOrchestra').value = s[getOrchestraColKey(s)] || s.orchestraJoin || '';
   document.getElementById('peAddress').value = s.address || '';
   document.getElementById('peFacts').value = s.specialFacts || '';
+  const refSel = document.getElementById('peReferredBy');
+  if (refSel) {
+    const existingRef = (state.referrals || []).find(r => String(r.referredId) === String(s.id));
+    refSel.innerHTML = '<option value="">-- කවුරුවත් නැත --</option>' +
+      state.students.filter(x => String(x.id) !== String(s.id)).map(x =>
+        `<option value="${esc(x.id)}" ${existingRef && String(existingRef.referrerId) === String(x.id) ? 'selected' : ''}>${esc(x.id)} — ${esc(x.shortName)}</option>`
+      ).join('');
+  }
   document.getElementById('profileEditModal').classList.add('show');
 }
 function closeProfileEditModal() { document.getElementById('profileEditModal')?.classList.remove('show'); }
@@ -1385,7 +1644,10 @@ function saveProfileEdit() {
   if (!s) return;
   s.shortName = document.getElementById('peShortName').value.trim() || s.shortName;
   s.fullName = document.getElementById('peFullName').value.trim() || s.fullName;
-  s.classes = document.getElementById('peClasses').value.trim();
+  const selectedClasses = Array.from(document.querySelectorAll('.pe-class-cb:checked'))
+    .map(cb => cb.value.trim())
+    .filter(Boolean);
+  s.classes = selectedClasses.join(', ');
   s.mainInstrument = document.getElementById('peInstrument').value.trim();
   s.whatsapp = document.getElementById('peWhatsapp').value.trim();
   s.phone = document.getElementById('pePhone').value.trim();
@@ -1395,6 +1657,10 @@ function saveProfileEdit() {
   s.orchestraJoin = orchVal;
   s.address = document.getElementById('peAddress').value.trim();
   s.specialFacts = document.getElementById('peFacts').value.trim();
+  const refById = document.getElementById('peReferredBy')?.value || '';
+  if (refById) {
+    linkReferral(refById, s.id, studentClassText(s));
+  }
   saveLocal();
   renderAll();
   renderProfileModal();
@@ -1530,7 +1796,7 @@ function renderRegisterTab() {
   const cls = state.selectedClass;
   const date = document.getElementById('regDate').value || todayStr();
   const ended = cls ? isClassEnded(date, cls) : false;
-  document.getElementById('activeRegTitle').textContent = cls ? `${cls} (${date})` : 'පන්තියක් තෝරන්න';
+  document.getElementById('activeRegTitle').textContent = cls ? `${registerLabel(cls)} (${date})` : 'පන්තියක් තෝරන්න';
   document.getElementById('sessionBadge').textContent = ended ? '🛑 Class Ended' : '🟢 Class Active';
   document.getElementById('sessionBadge').className = 'session-pill' + (ended ? ' ended' : '');
   document.getElementById('endClassBtn').textContent = ended ? '🔓 Re-open Class' : '🛑 End Class';
@@ -1561,7 +1827,7 @@ function renderRegisterTab() {
     return `
       <tr class="${isMarked ? 'row-locked' : (isLateAdd ? 'row-late-add' : '')}">
         <td><span class="badge b-gray">${esc(s.id)}</span></td>
-        <td><strong>${esc(s.shortName)}</strong>${isLateAdd ? '<span class="badge badge-late-add" style="margin-left:5px;">පසුව ආවා</span>' : ''}</td>
+        <td><strong>${esc(s.shortName)}</strong>${isOrchestraClass(cls) ? ` <span class="badge b-info">${esc(s.orchestraInstrument || s.mainInstrument || 'Orchestra')}</span>` : ''}${isLateAdd ? '<span class="badge badge-late-add" style="margin-left:5px;">පසුව ආවා</span>' : ''}</td>
         <td>${markCell}</td>
         <td>${esc(r?.time || '-')}</td>
         <td><input id="note_${esc(s.id)}" value="${esc(r?.note || '')}" ${ended ? 'disabled' : ''} placeholder="Note" onchange="updateNote('${esc(s.id)}',this.value)" style="width:150px;"></td>
@@ -1612,8 +1878,12 @@ function upsertFee(sid, patch) {
   const prev = idx >= 0 ? state.fees[idx] : { key: k, month, className: cls, studentId: sid, shortName: s.shortName, amount: getClassFee(cls), status: 'UNPAID', paidDate: '', paidTime: '', note: '' };
   const next = { ...prev, ...patch, updatedAt: new Date().toISOString() };
   if (idx >= 0) state.fees[idx] = next; else state.fees.push(next);
+  if (next.status === 'PAID') {
+    processReferralOnFeePaid(sid, month, cls);
+  }
   saveLocal();
   renderFeesTab();
+  renderReferralsCard();
   autoPush({ action: 'saveSingleFee', record: next });
 }
 
@@ -1624,16 +1894,44 @@ function normMonthKey(m) {
   return match ? match[1] : s.slice(0, 7);
 }
 
-function computeStudentExpectedFee(student, clsName) {
+function getStudentClassNames(student) {
+  return studentClassText(student)
+    .split(',')
+    .map(p => p.trim())
+    .filter(Boolean);
+}
+
+function getStudentFeeBreakdown(student, clsName) {
   const c = state.classes.find(x => norm(x.name) === norm(clsName));
   const base = Number(c?.fee) > 0 ? Number(c.fee) : (Number(state.defaultFee) || 2500);
-  const rawClasses = studentClassText(student);
-  const parts = rawClasses.split(',').map(p => p.trim()).filter(Boolean);
-  const extraCount = Math.max(0, parts.length - 1);
+  const allCls = getStudentClassNames(student);
+  const extraClasses = allCls.filter(name => norm(name) !== norm(clsName));
+  const extraCount = allCls.length > 1 ? allCls.length - 1 : 0;
   const extraAdd = extraCount * (Number(state.extraClassFee) || 0);
   const hasOrch = getOrchestraStatus(student) === 'ACTIVE';
   const orchAdd = hasOrch ? (Number(state.orchestraFee) || 0) : 0;
-  return base + extraAdd + orchAdd;
+  const discountUnit = Number(state.referralDiscount) || 500;
+  const unusedCredits = (state.referrals || []).filter(r =>
+    String(r.referrerId) === String(student.id) && r.firstFeePaid && !r.discountApplied
+  );
+  const creditCount = unusedCredits.length;
+  const rawTotal = base + extraAdd + orchAdd;
+  const referralDiscountAmt = Math.min(rawTotal, creditCount * discountUnit);
+  return {
+    base,
+    extraCount,
+    extraClasses,
+    extraAdd,
+    hasOrch,
+    orchAdd,
+    creditCount,
+    referralDiscountAmt,
+    total: Math.max(0, rawTotal - referralDiscountAmt)
+  };
+}
+
+function computeStudentExpectedFee(student, clsName) {
+  return getStudentFeeBreakdown(student, clsName).total;
 }
 
 function applyCalculatedFeesForClass() {
@@ -2053,7 +2351,14 @@ function renderFeesTab() {
     return `
       <tr class="${isPaid ? 'row-paid' : 'row-due'}">
         <td><span class="badge b-gray">${esc(s.id)}</span></td>
-        <td><strong>${esc(s.shortName)}</strong>${prevBadge}${balBadge}</td>
+        <td><strong>${esc(s.shortName)}</strong>${prevBadge}${balBadge}${(() => {
+          const bd = getStudentFeeBreakdown(s, cls);
+          const tags = [];
+          if (bd.extraCount > 0) tags.push(`<span class="badge b-info" title="Extra: ${esc(bd.extraClasses.join(', '))}">+${bd.extraCount} Class (+රු.${bd.extraAdd})</span>`);
+          if (bd.hasOrch) tags.push(`<span class="badge b-ok">+Orch (+රු.${bd.orchAdd})</span>`);
+          if (bd.referralDiscountAmt > 0) tags.push(`<span class="badge b-ok" title="${bd.creditCount} unused referral credit(s)">🎁 Referral -රු.${bd.referralDiscountAmt}</span>`);
+          return tags.length ? '<br>' + tags.join(' ') : '';
+        })()}</td>
         <td>
           <input id="amt_${esc(s.id)}" type="number" value="${exp}" min="0" style="width:86px;" onchange="upsertFee('${esc(s.id)}',{amount:Number(this.value)||0,expectedAmount:Number(this.value)||0})">
           <br><small style="color:var(--muted)">Paid: රු.${paidAmt.toLocaleString()}</small>
@@ -2117,9 +2422,179 @@ async function syncFees() {
   } catch (err) { setStatus('err', 'Error'); toast('⚠️ ' + err.message); }
 }
 
+
+function linkReferral(referrerId, referredId, className = '', dateStr = '') {
+  if (!referrerId || !referredId || String(referrerId) === String(referredId)) return;
+  if (!Array.isArray(state.referrals)) state.referrals = [];
+  const exists = state.referrals.find(r => String(r.referredId) === String(referredId));
+  if (exists) return exists;
+  const referrer = state.students.find(s => String(s.id) === String(referrerId));
+  const referred = state.students.find(s => String(s.id) === String(referredId));
+  const rec = {
+    id: 'REF-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+    referrerId: String(referrerId),
+    referrerName: referrer?.shortName || String(referrerId),
+    referredId: String(referredId),
+    referredName: referred?.shortName || String(referredId),
+    className: className || studentClassText(referred) || '',
+    createdAt: dateStr || todayStr(),
+    firstFeePaid: false,
+    firstFeePaidDate: '',
+    discountApplied: false,
+    discountAmount: Number(state.referralDiscount) || 500,
+    discountAppliedMonth: '',
+    discountAppliedClass: ''
+  };
+  state.referrals.push(rec);
+  return rec;
+}
+
+function processReferralOnFeePaid(studentId, month, clsName) {
+  if (!Array.isArray(state.referrals)) return;
+  // 1) If this student was referred by someone, mark their first fee paid -> unlock credit for referrer
+  let unlockedReferrer = null;
+  state.referrals.forEach(r => {
+    if (String(r.referredId) === String(studentId) && !r.firstFeePaid) {
+      r.firstFeePaid = true;
+      r.firstFeePaidDate = todayStr();
+      unlockedReferrer = r.referrerName;
+    }
+  });
+  if (unlockedReferrer) {
+    toast(`🎁 Referral reward! ${unlockedReferrer} ට රු.${Number(state.referralDiscount) || 500} discount credit එකක් ලැබුණා`);
+  }
+  // 2) If this student is a referrer with an unused credit, consume 1 credit for this fee payment
+  const credit = state.referrals.find(r =>
+    String(r.referrerId) === String(studentId) && r.firstFeePaid && !r.discountApplied
+  );
+  if (credit) {
+    credit.discountApplied = true;
+    credit.discountAppliedMonth = month;
+    credit.discountAppliedClass = clsName;
+  }
+}
+
+function openReferralModal() {
+  const refSel = document.getElementById('rmReferrer');
+  const newSel = document.getElementById('rmReferred');
+  const clsSel = document.getElementById('rmClass');
+  if (!refSel || !newSel || !clsSel) return;
+  const opts = state.students.map(s => `<option value="${esc(s.id)}">${esc(s.id)} — ${esc(s.shortName)}</option>`).join('');
+  refSel.innerHTML = opts;
+  newSel.innerHTML = opts;
+  if (state.students.length > 1) newSel.selectedIndex = 1;
+  clsSel.innerHTML = '<option value="">-- Class --</option>' +
+    state.classes.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
+  if (state.selectedClass) clsSel.value = state.selectedClass;
+  document.getElementById('rmDate').value = todayStr();
+  document.getElementById('referralModal').classList.add('show');
+}
+function closeReferralModal() { document.getElementById('referralModal')?.classList.remove('show'); }
+function saveReferralModal() {
+  const referrerId = document.getElementById('rmReferrer').value;
+  const referredId = document.getElementById('rmReferred').value;
+  const className = document.getElementById('rmClass').value;
+  const dt = document.getElementById('rmDate').value || todayStr();
+  if (!referrerId || !referredId || referrerId === referredId) return toast('වෙනස් Referrer සහ New Student තෝරන්න');
+  linkReferral(referrerId, referredId, className, dt);
+  saveLocal();
+  renderAll();
+  closeReferralModal();
+  toast('🎁 Referral save විය');
+}
+function deleteReferral(id) {
+  state.referrals = (state.referrals || []).filter(r => r.id !== id);
+  saveLocal();
+  renderAll();
+  toast('🗑️ Referral ඉවත් කළා');
+}
+
+function renderReferralsCard() {
+  const lbBody = document.getElementById('refLeaderboardBody');
+  const recBody = document.getElementById('refRecordsBody');
+  const yearSel = document.getElementById('refYearFilter');
+  const banner = document.getElementById('refTopBanner');
+  if (!lbBody || !recBody) return;
+
+  const allRefs = Array.isArray(state.referrals) ? state.referrals : [];
+  const years = Array.from(new Set(allRefs.map(r => String(r.createdAt || '').slice(0, 4)).filter(Boolean))).sort().reverse();
+  const curYear = yearSel?.value || 'ALL';
+  if (yearSel) {
+    yearSel.innerHTML = '<option value="ALL">All Years</option>' +
+      years.map(y => `<option value="${esc(y)}" ${curYear === y ? 'selected' : ''}>${esc(y)}</option>`).join('');
+  }
+
+  const filtered = curYear === 'ALL' ? allRefs : allRefs.filter(r => String(r.createdAt || '').startsWith(curYear));
+
+  // Group by referrerId
+  const map = new Map();
+  filtered.forEach(r => {
+    const k = String(r.referrerId);
+    if (!map.has(k)) {
+      const stu = state.students.find(s => String(s.id) === k);
+      map.set(k, {
+        referrerId: k,
+        referrerName: stu?.shortName || r.referrerName || k,
+        items: [],
+        unusedCredits: 0
+      });
+    }
+    const g = map.get(k);
+    g.items.push(r);
+    if (r.firstFeePaid && !r.discountApplied) g.unusedCredits++;
+  });
+
+  const ranked = Array.from(map.values()).sort((a, b) => b.items.length - a.items.length);
+  const discAmt = Number(state.referralDiscount) || 500;
+
+  if (banner) {
+    if (ranked.length) {
+      const top = ranked[0];
+      banner.style.display = 'flex';
+      banner.innerHTML = `<div>🏆 <strong>${curYear === 'ALL' ? 'Overall' : curYear} Top Referrer:</strong> ${esc(top.referrerName)} (${top.items.length} ළමයි)</div><small>Year-End Best Introducer</small>`;
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  lbBody.innerHTML = ranked.map((g, idx) => {
+    const names = g.items.map(x => {
+      const stu = state.students.find(s => String(s.id) === String(x.referredId));
+      const nm = stu?.shortName || x.referredName || x.referredId;
+      return `${esc(nm)} ${x.firstFeePaid ? '<span class="badge b-ok">Paid</span>' : '<span class="badge b-gray">Pending</span>'}`;
+    }).join(', ');
+    return `
+      <tr>
+        <td><strong>#${idx + 1}</strong></td>
+        <td><strong>${esc(g.referrerName)}</strong> <small style="color:var(--muted)">(${esc(g.referrerId)})</small></td>
+        <td><span class="badge b-info">${g.items.length}</span></td>
+        <td>${names}</td>
+        <td>${g.unusedCredits ? `<span class="badge b-ok">රු. ${(g.unusedCredits * discAmt).toLocaleString()} (${g.unusedCredits})</span>` : '-'}</td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">Referral records නැත.</td></tr>';
+
+  recBody.innerHTML = filtered.map(r => {
+    const refStu = state.students.find(s => String(s.id) === String(r.referrerId));
+    const newStu = state.students.find(s => String(s.id) === String(r.referredId));
+    return `
+      <tr>
+        <td>${esc(r.createdAt || '-')}</td>
+        <td>${esc(refStu?.shortName || r.referrerName || r.referrerId)}</td>
+        <td>${esc(newStu?.shortName || r.referredName || r.referredId)}</td>
+        <td>${esc(r.className || '-')}</td>
+        <td>${r.firstFeePaid ? `<span class="badge b-ok">Paid (${esc(r.firstFeePaidDate || '')})</span>` : '<span class="badge b-gray">Pending</span>'}</td>
+        <td>${r.discountApplied ? `<span class="badge b-info">Applied (${esc(r.discountAppliedMonth || '')})</span>` : (r.firstFeePaid ? '<span class="badge b-ok">Ready -රු.500</span>' : '-')}</td>
+        <td><button class="btn btn-sm btn-bad" onclick="deleteReferral('${esc(r.id)}')">✕</button></td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">Records නැත.</td></tr>';
+}
+
 function renderAll() {
   renderClassSelectors();
   renderStudentsTab();
+  renderReferralsCard();
   renderRegisterTab();
   renderFeesTab();
   renderProgressTab();
@@ -2463,6 +2938,107 @@ function copyStatementText() {
   const txt = document.getElementById('stmtPlainText')?.value || lastStatementText || '';
   if (!txt) return;
   navigator.clipboard?.writeText(txt).then(() => toast('📋 Statement copy විය!')).catch(() => {});
+}
+
+
+function exportJsonBackup() {
+  try {
+    const payload = {
+      app: 'Sihina Music Academy',
+      version: 'v7',
+      exportedAt: new Date().toISOString(),
+      state
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sihina-music-academy-backup-${todayStr()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('⬇️ JSON backup download විය');
+  } catch (err) {
+    toast('⚠️ Backup error: ' + err.message);
+  }
+}
+
+
+function triggerJsonRestore() {
+  const input = document.getElementById('restoreJsonInput');
+  if (!input) return;
+  input.value = '';
+  input.click();
+}
+
+function handleJsonRestore(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || '{}'));
+      const incomingState = (parsed && typeof parsed === 'object' && parsed.state && typeof parsed.state === 'object')
+        ? parsed.state
+        : parsed;
+      if (!incomingState || typeof incomingState !== 'object') {
+        throw new Error('Invalid backup structure');
+      }
+      const hasData = Array.isArray(incomingState.classes)
+        || Array.isArray(incomingState.students)
+        || Array.isArray(incomingState.register)
+        || Array.isArray(incomingState.fees);
+      if (!hasData) {
+        throw new Error('Backup file has no academy data');
+      }
+
+      const exportedLabel = parsed?.exportedAt ? `\nExported: ${parsed.exportedAt}` : '';
+      const ok = confirm(`JSON backup එක restore කරන්නද? දැනට තියෙන local data replace වේ.${exportedLabel}`);
+      if (!ok) return;
+
+      const keepGasUrl = state.gasUrl;
+      const keepClassTab = state.classTab;
+      const keepFormId = state.formId;
+      const keepFormUrl = state.formUrl;
+
+      state = {
+        ...state,
+        ...incomingState,
+        classes: Array.isArray(incomingState.classes) ? incomingState.classes : [],
+        students: Array.isArray(incomingState.students) ? incomingState.students : [],
+        register: Array.isArray(incomingState.register) ? incomingState.register : [],
+        fees: Array.isArray(incomingState.fees) ? incomingState.fees : [],
+        progress: Array.isArray(incomingState.progress) ? incomingState.progress : [],
+        archivedIds: Array.isArray(incomingState.archivedIds) ? incomingState.archivedIds : [],
+        endedSessions: (incomingState.endedSessions && typeof incomingState.endedSessions === 'object') ? incomingState.endedSessions : {}
+      };
+
+      if (!state.gasUrl && keepGasUrl) state.gasUrl = keepGasUrl;
+      if (!state.classTab && keepClassTab) state.classTab = keepClassTab;
+      if (!state.formId && keepFormId) state.formId = keepFormId;
+      if (!state.formUrl && keepFormUrl) state.formUrl = keepFormUrl;
+
+      saveLocal();
+
+      document.getElementById('gasUrl').value = state.gasUrl || '';
+      document.getElementById('classTab').value = state.classTab || 'class';
+      document.getElementById('formId').value = state.formId || '';
+      if (document.getElementById('formUrl')) document.getElementById('formUrl').value = state.formUrl || '';
+      document.getElementById('defaultFee').value = state.defaultFee ?? 2500;
+      if (document.getElementById('orchestraFee')) document.getElementById('orchestraFee').value = state.orchestraFee ?? 1000;
+      if (document.getElementById('extraClassFee')) document.getElementById('extraClassFee').value = state.extraClassFee ?? 500;
+      if (document.getElementById('autoSync')) document.getElementById('autoSync').value = state.autoSync || 'ON';
+
+      switchTab(state.activeTab || 'classes');
+      renderAll();
+      toast('⬆️ JSON backup restore විය');
+    } catch (err) {
+      toast('⚠️ Restore error: ' + err.message);
+    }
+  };
+  reader.onerror = () => toast('⚠️ File කියවීමට නොහැකි විය');
+  reader.readAsText(file, 'utf-8');
 }
 
 function copyScript() {
